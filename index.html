@@ -168,22 +168,32 @@
     <section class="panel details" id="details" aria-label="当前部位详情"></section>
   </div>
   <section class="panel glossary" aria-labelledby="compareTitle">
-    <div class="head"><div><h2 id="compareTitle">牛肉名称对照表</h2><div class="subhead">点名称看详情，点位置回到图中。</div></div>
-      <input type="search" class="search" id="search" placeholder="搜菲力、Ribeye、腰大肌、吊龙…" aria-label="搜索中英文部位名和别名">
+    <div class="directoryHead">
+      <h2 id="compareTitle">牛肉名称对照表</h2>
+      <input type="search" class="search" id="search" placeholder="搜索名称，如纽约客、Flat Iron、吊龙" aria-label="搜索中英文部位名和别名">
+    </div>
+    <div class="directoryBar">
+      <div class="directoryViews" id="directoryViews" role="group" aria-label="对照表显示方式">
+        <button type="button" data-view="quick" aria-pressed="true">常用对照</button>
+        <button type="button" data-view="full" aria-pressed="false">完整对照</button>
+      </div>
+      <span id="matchCount" class="mini" role="status"></span>
     </div>
     <div id="nameTableWrap">
+      <div id="compactTableKey" class="compactTableKey" aria-hidden="true"><span>中英文名</span><span></span></div>
       <table class="nameTable" id="nameTable" aria-labelledby="compareTitle"></table>
     </div>
-    <p id="noMatches" class="muted emptySearch" role="status" hidden>没有找到匹配的名称。可以试试另一个中文名或英文名。</p>
-    <details class="lookupGroup" id="termPanel"><summary>组合牛排与地方叫法 <span class="mini" id="termCount"></span></summary><div id="glossgrid" class="glossgrid"></div></details>
-    <details class="lookupGroup" id="landmarkPanel"><summary>骨骼与商品分割范围 <span class="mini" id="landmarkCount"></span></summary><div id="landmarkList" class="glossgrid"></div></details>
+    <p id="noMatches" class="muted emptySearch" hidden>没有找到这个名称。可以试试部位、菜单别名或英文拼写。</p>
+    <details class="lookupGroup" id="termPanel"><summary>菜单与肉铺叫法 <span id="termCount"></span></summary><div id="glossgrid" class="glossgrid"></div></details>
+    <details class="lookupGroup" id="hotpotPanel"><summary>潮汕牛肉火锅叫法 <span id="hotpotCount"></span></summary><div id="hotpotList" class="glossgrid"></div></details>
+    <details class="lookupGroup" id="landmarkPanel"><summary>骨骼与分割范围 <span id="landmarkCount"></span></summary><div id="landmarkList" class="glossgrid"></div></details>
   </section>
 </main>
 <footer class="siteFooter">
   <div class="footerRow">
     <span>© 2026 <a href="https://github.com/login256" rel="author">login256</a></span>
     <nav aria-label="页脚导航">
-      <a id="evidencePanel" href="./about.html">关于图谱与核对依据</a>
+      <a id="evidencePanel" href="./about.html">关于图谱与资料来源</a>
       <a href="./about.html#code-license">代码 MIT</a>
       <a href="./about.html#content-license">图文 CC BY-NC-SA 4.0</a>
       <a href="https://github.com/login256/beef-map">GitHub 仓库</a>

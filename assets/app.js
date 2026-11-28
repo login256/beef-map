@@ -7,10 +7,12 @@ function fresh() {
     visible:new Set([...defaultPreset.boneIds,...ranges,...defaultPreset.ids]),manualBones:new Set()};
 }
 let state=fresh(), timer=null, mobileControlsOpen=false;
+let tableView='quick';
 const switches=['xray','labels','outline','guide','cavity','showRanges','showDetails'];
 const narrowLayout=window.matchMedia('(max-width:850px)');
 const sourceLabels={
   cn:'国标 27643', cnCuts:'国标 17238', cnTerms:'国标 19480', fineCuts:'精细分割规范',
+  ribeyeRoll:'整条眼肉', ukFillet:'英式菲力', auCutGuide:'澳美分割对照', onglet:'Onglet 用法', triSteak:'三角牛排别名',
   chuckEyeRoll:'上脑眼肉卷', chuckEyeSteak:'近肋端牛排', ribeyeFilet:'肋眼心', capSteak:'肋眼盖',
   stripSteak:'美式 Strip Steak', twStrip:'纽约客商品名', ukStrip:'英式 Sirloin', auStrip:'澳式 Sirloin',
   filet:'菲力牛排', topBlade:'带筋板腱', flatIron:'去筋熨斗牛排', centerSirloin:'中心切规格',
@@ -64,6 +66,9 @@ function referencePosition(id) {
   if(n===null) return '侧视图';
   return id==='inter' ? tag(n)+'–'+tag(n+1)+' 肋间' : tag(n)+' 截面';
 }
+function mapJumpText(id) {
+  return P[id].jump===null ? '查看侧视图' : '查看 '+referencePosition(id);
+}
 function sectionRange(id) {
   if(P[id].jump===null) return '仅侧视图';
   if(id==='inter') return '第 1 至第 12 肋间隙';
@@ -74,40 +79,83 @@ function sectionRange(id) {
   }
   return levels[0]+' 至 '+levels[levels.length-1];
 }
+function englishTermsList(terms) {
+  return `<dl class="englishTerms">${terms.map(([name,meaning])=>
+    `<div><dt lang="en">${esc(name)}</dt><dd>${esc(meaning)}</dd></div>`).join('')}</dl>`;
+}
+function publicNameFacts(id) {
+  const c=cutNames[id];
+  const same=c.place===c.cut && c.relation==='国标部位';
+  const muscleLabel={eye:'眼心肌肉',chuck:'图中背肌',sirloin:'中心切肌肉',chuckShort:'主要肉层',short:'主要肉层',fat:'组织'}[id] || '主要肌肉';
+  const facts=[[same?'部位与中式分割':'通俗部位',c.place],[muscleLabel,c.muscle]];
+  if(!same && c.relation!=='潮汕叫法') {
+    const cutLabel={'中文贸易名':'中文贸易名','粤港叫法':'粤港叫法','所属大块':'中式分割大块'}[c.relation] || '中式分割';
+    facts.push([cutLabel,c.cut]);
+  }
+  const fields=facts.map(([label,value])=>`<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`);
+  const dishes=hotpotByPart[id];
+  if(dishes.length) {
+    const names=dishes.map(d=>`<a class="dishLink" href="${detailHash(null,d)}" data-read-term="${terms.indexOf(d)}">${esc(d.name)}</a>`+
+      (id==='fat'?'':`<span class="dishScope">（${esc(d.cuts[id])}）</span>`));
+    fields.push(`<div><dt>潮汕火锅</dt><dd>${names.join('、')}</dd></div>`);
+  }
+  return `<dl class="cutFacts">${fields.join('')}</dl>`;
+}
+
+function detailHash(id,entry) {
+  return entry ? '#term-'+encodeURIComponent(entry.name) : '#part-'+id;
+}
+function selectTerm(entry) {
+  state.focus=entry.ids[0]; state.term=entry; state.regionalLabel='';
+  render(); showCurrentDetails();
+}
+function termDetail(entry) {
+  const targetMode=entry.kind==='潮汕火锅' && state.nameMode==='hotpot'?'place':state.nameMode;
+  const targets=entry.ids.map(id=>`<button type="button" data-profile="${id}">${dot(id)}${esc(choiceName(id,targetMode))}</button>`).join('');
+  const sources=entry.refs.length ? entry.refs : [...new Set(entry.ids.flatMap(partSources))];
+  const aliases=entry.aliases?.length ? `<p class="detailSubtitle">${esc(entry.aliases.join(' · '))}</p>` : '';
+  return `<div class="detailMast"><p class="detailKind">${esc(entry.kind)}</p>
+      <button type="button" class="mapJump" data-term="${terms.indexOf(entry)}">${esc(entry.button)}</button></div>
+    <h2 id="detailName" tabindex="-1">${esc(entry.name)}</h2>${aliases}
+    <p class="detailLead">${esc(entry.desc)}</p>
+    <div class="linkedParts"><h3>相关部位</h3>${targets}</div>
+    <details class="termSources"><summary>参考资料</summary><div class="refLinks">${refs(sources)}</div></details>`;
+}
 function drawDetails() {
   const panel=$('details'), p=P[state.focus], entry=state.term;
+  const hash=detailHash(p.id,entry);
+  if(panel.dataset.identity && /^#(?:part|term)-/.test(location.hash) && location.hash!==hash)
+    history.replaceState(null,'',hash);
   panel.hidden=!state.showDetails;
-  const identity=JSON.stringify([p.id,state.nameMode,entry?.name,state.regionalLabel]);
+  const identity=JSON.stringify([p.id,state.nameMode,entry?.name]);
   if(panel.hidden || panel.dataset.identity===identity) return;
   panel.dataset.identity=identity;
   if(entry) {
-    const targetMode=entry.kind==='潮汕火锅' && state.nameMode==='hotpot'?'place':state.nameMode;
-    const targets=entry.ids.map(id=>`<button type="button" data-profile="${id}">${dot(id)}${esc(choiceName(id,targetMode))}</button>`).join('');
-    const sources=entry.refs.length?entry.refs:[...new Set(entry.ids.flatMap(partSources))];
-    panel.innerHTML=`<div class="detailHead"><div><span class="detailKind">${esc(entry.kind)} · 部位详情</span>
-      <h2 id="detailName" tabindex="-1">${esc(entry.name)}</h2>${entry.aliases?.length?`<small>也叫${esc(entry.aliases.join('、'))}</small>`:''}</div></div>
-      <p>${esc(entry.desc)}</p><div class="linkedParts" aria-label="相关部位">${targets}</div>
-      <details class="detailRefs"><summary>核对依据</summary><div class="refLinks">${refs(sources)}</div></details>`;
+    panel.innerHTML=termDetail(entry);
     return;
   }
-  const mapping=cutNames[p.id];
+  const c=cutNames[p.id], profile=cutProfiles[p.id];
   const region=regions.find(r=>r.ids.includes(p.id))?.name || p.scope;
-  const comparisons=mapping ? `<dl class="detailNames">${nameKeys.map(key=>`<div${key===state.nameMode?' class="currentName"':''}><dt>${nameModes[key]}</dt>
-    <dd>${nameCell(p.id,key)}</dd></div>`).join('')}</dl>` : '';
   const title=state.nameMode==='hotpot'?choiceName(p.id,'hotpot'):partName(p.id,state.nameMode);
-  const englishHeading=state.nameMode==='english' && mapping;
-  const subtitle=englishHeading ? `<small>${esc(mapping.steak)}</small>` : `<small lang="en">${esc(p.en)}</small>`;
-  const hotpotNotes=state.nameMode==='hotpot' && mapping ? hotpotByPart[p.id].map(d=>
-    `<p><strong>${esc(d.name)}</strong>${esc(d.desc)}</p>`).join('') : '';
-  panel.innerHTML=`<div class="detailHead"><div><span class="detailKind">${esc(region)} · 部位详情</span>
-    <h2 id="detailName" tabindex="-1"${englishHeading?' lang="en"':''}>${dot(p.id)}${esc(title)}</h2>${subtitle}</div>
-    <button data-jump="${p.id}">定位到${referencePosition(p.id)}</button></div>${comparisons}
-    ${hotpotNotes}
-    ${mapping?`<p><strong>名称对应</strong>${esc(mapping.note)}</p>`:''}
-    <p><strong>图中位置</strong>${esc(p.desc)}</p>
-    <p><strong>图示范围</strong>${esc(sectionRange(p.id))}</p>
-    <details class="detailRefs"><summary>核对依据</summary><div class="refLinks">${refs(partSources(p.id))}</div></details>`;
+  const englishTitle=c && state.nameMode==='english';
+  const primary=c ? `<span lang="en" data-english-main>${esc(c.english)}</span>` : `<span lang="en">${esc(p.en)}</span>`;
+  const subtitle=englishTitle ? esc(c.steak) : (c && title!==c.steak ? esc(c.steak)+' · ' : '')+primary;
+  const termsSection=profile?.terms.length ? `<section class="otherNames" aria-label="菜单与分割用名">
+    <h3>菜单与分割用名</h3>${englishTermsList(profile.terms)}</section>` : '';
+  const headline=englishTitle?primary:esc(title);
+  const position=c ? `<details class="positionNote"><summary>图中位置与范围</summary>
+    <p>${esc(p.desc)}</p><p class="mapRange">图示范围 · ${esc(sectionRange(p.id))}</p></details>` :
+    `<span class="mapRange">图示范围 · ${esc(sectionRange(p.id))}</span>`;
+  panel.innerHTML=`<div class="detailMast"><p class="detailKind">部位图鉴 <span aria-hidden="true">/</span> ${esc(region)}</p>
+      <button type="button" class="mapJump" data-jump="${p.id}">${mapJumpText(p.id)}</button></div>
+    <div class="detailLayout${termsSection?' hasTerms':''}"><div class="detailStory">
+      <h2 id="detailName" tabindex="-1"${englishTitle?' lang="en"':''}>${dot(p.id)}${headline}</h2>
+      <p class="detailSubtitle">${subtitle}${p.id==='fat'?' <small>英文释义</small>':''}</p>
+      <p class="detailLead">${esc(profile?.intro || p.desc)}</p>${c?publicNameFacts(p.id):''}
+    </div>${termsSection}</div>
+    <div class="detailFoot">${position}<a class="sourceCredit" href="./about.html#ref-${p.id}">参考资料</a></div>`;
 }
+
 function render() {
   drawSide(); drawCross();
   const n=state.n, title=titleForSection();
@@ -206,7 +254,7 @@ function showCurrentDetails() {
   $('showDetails').checked=true;
   drawDetails();
   $('detailName').focus({preventScroll:true});
-  $('details').scrollIntoView({block:'center'});
+  $('details').scrollIntoView({block:'start'});
 }
 function locate(ids,n,gap=false,region='',entry=null) {
   stopPlay();
@@ -235,65 +283,105 @@ function setStep(k) { state.step=Math.max(0,Math.min(5,k)); render(); }
 
 // Named dishes and retail products can refer to several layers at once.
 // A regional link opens an area without asserting an exact muscle synonym.
-const term=(name,kind,desc,ids,n,button,region='',refs=[])=>({name,kind,desc,ids,n,button,region,refs});
-const terms=[
-  term('肉眼／肋眼／Ribeye','牛排商品','同一肋背段可同时切到眼肉心和眼肉盖。',['eye','cap'],8,'看眼肉心和盖'),
-  term('Sirloin／沙朗','地区用名','英澳菜单上的 Sirloin Steak 常指外脊切出的西冷。美国分割里的 Sirloin 在它后方，常见牛排是 Top Sirloin Steak。',['striploin','sirloin'],null,'对照外脊和后腰脊','两种 Sirloin 的位置',['ukStrip','auStrip','stripSteak','topSirloin']),
-  term('T 骨／T骨／T-bone','组合牛排','同一腰脊横切面内，带骨的外脊与里脊分居腰椎横突上下。',['striploin','tender','spine'],16,'看 L3 代表切面'),
-  term('红屋／Porterhouse','组合牛排','来自前腰脊更靠后的一段，里脊截面一般比普通 T 骨大。',['striploin','tender','spine'],17,'看靠后的腰脊切面'),
-  term('战斧／Tomahawk','带骨牛排','带长肋骨的眼肉牛排。可同时观察眼肉心、眼肉盖与肋骨。',['eye','cap','ribs'],8,'看带骨眼肉'),
-  term('牛小排／Short Ribs','分割规格','肩胛小排 130 取第 2–5 肋，胸腹小排 123A 取第 6–8 肋。通用 123 允许在第 6–10 肋中选取。',['chuckShort','short','shortRange','ribs'],7,'对照两种小排','',['us']),
-  term('牛仔骨／Flanken-Style Short Ribs','带骨切法','牛仔骨常见的切法是将带骨牛小排横着锯成薄片，一片里能看到几小段骨头。美式菜单称这种横切法为 Flanken-Style。',['chuckShort','short','ribs'],7,'看牛小排和肋骨','',['shortRibCut','flanken']),
-  term('横膈膜／横隔膜／隔膜','烧肉菜单','外裙是沿肋骨的薄裙，吊挂牛排取靠脊柱的厚裙。点到内裙时，对应的肌肉是腹横肌。',['skirt','hanger'],9,'对照膈肌两处','',['cfiaSpecs','tradeGuide','skirtGuide']),
-  term('牛腩／坑腩／崩沙腩','中式餐饮名称','牛腩可泛指适于焖炖的多种胸腹、肋部或腹壁肉。不同取料和刀法可有不同叫法。',['plate','flankzone'],null,'看胸腹和后腹区','牛腩 · 常见取材区'),
-  term('肥牛／肥牛卷','商品名称','指肥瘦相间的薄切产品，胸腹肉和上脑都是可能的原料。',['plate','chuck'],null,'看原料举例','肥牛 · 取材举例'),
-  ...hotpotDishes,
-  term('金钱腱','中式分割','国内精细分割可从前腱另取金钱腱。图中定位前肢作为参照，各地零售修割有差异。',['shank','forelimb'],null,'看前肢区域','金钱腱 · 前肢区域参照',['fineCuts','cnCuts']),
-  term('牛霖／米龙／大黄瓜条／小黄瓜条','中式分割','牛霖以股四头肌为主，米龙含半膜肌等，大、小黄瓜条分别以股二头肌、半腱肌为主。图中给出共同的大腿区域。',['round'],null,'看后腿区域','后腿分割 · 区域参照')
-];
-const searchKey=value=>value.normalize('NFKC').toLowerCase().replace(/橫/g,'横').replace(/隔膜/g,'膈膜').replace(/[\s./／·‐‑–—()-]/g,'');
-function nameCell(id,key) {
-  const note=comparisonNote(id,key);
-  const label=esc(comparisonName(id,key));
-  return (key==='english'?`<span lang="en">${label}</span>`:label)+(note?`<small>${esc(note)}</small>`:'');
+function term(name,aliases,kind,desc,ids,n,button,region='',refs=[],keywords=[]) {
+  return {name,aliases,kind,desc,ids,n,button,region,refs,keywords};
 }
-function comparisonRow(id) {
+const terms=[
+  term('肉眼',['肋眼','Ribeye'],'牛排','一片肉眼通常既有中央的眼心，也有沿外缘弯曲的眼盖。顺着两者之间的脂肪缝，就能找到分界。',['eye','cap'],8,'看眼心和眼盖'),
+  term('沙朗',['Sirloin'],'地区用名','英澳菜单上的 Sirloin Steak 常指外脊切出的西冷。美式分割把 Sirloin 放在它后方，常见牛排是 Top Sirloin Steak。',['striploin','sirloin'],null,'对照两处位置','两种 Sirloin 的位置',['ukStrip','auStrip','stripSteak','topSirloin']),
+  term('T 骨牛排',['T-Bone Steak'],'组合牛排','腰脊横切时留下 T 形的骨头，两侧分别带外脊和里脊。同一片牛排里就能尝到西冷与菲力。',['striploin','tender','spine'],16,'看 T 骨截面'),
+  term('红屋牛排',['Porterhouse Steak'],'组合牛排','红屋和 T 骨都带外脊与里脊。红屋取靠近腰脊后端的一段，这里的里脊较粗，切下来的一侧菲力也更大。',['striploin','tender','spine'],17,'看腰脊后段'),
+  term('战斧牛排',['Tomahawk Steak'],'带骨牛排','肉来自肋眼，长柄是保留下来的一段肋骨。绕着骨头可以找到眼心和眼盖。',['eye','cap','ribs'],8,'看带骨肋眼'),
+  term('牛小排',['Short Ribs'],'肋部分割','前段的肩胛小排和靠后的胸腹小排都叫牛小排。图中两种常见规格分别取第 2–5 肋和第 6–8 肋。',['chuckShort','short','shortRange','ribs'],7,'对照两种小排','',['us']),
+  term('牛仔骨',['Flanken-Style Short Ribs'],'带骨切法','带骨小排横着锯成薄片，一片里便能看到几段小骨头。牛仔骨常见的就是这种切法。',['chuckShort','short','ribs'],7,'看小排和肋骨','',['shortRibCut','flanken']),
+  term('横膈膜',['横隔膜','隔膜'],'烧肉菜单','沿肋骨内侧的是外裙，又叫薄裙。靠近脊柱、较厚的膈脚可做吊挂牛排。另有一块内裙取自腹壁的腹横肌。',['skirt','hanger'],9,'对照膈肌两处','',['cfiaSpecs','tradeGuide','skirtGuide']),
+  term('牛腩',[],'中式肉铺','肉铺的牛腩可以取肋部、胸腹或腹壁的多种肉，坑腩、崩沙腩等名称还涉及当地的取料和修割习惯。',['plate','flankzone'],null,'看常见取材区','牛腩 · 常见取材区',[],['坑腩','崩沙腩']),
+  term('肥牛卷',['肥牛'],'薄切商品','肥牛卷是肥瘦相间的薄切产品。胸腹肉和上脑都可以切成肥牛卷，单凭商品名很难定位到一块肌肉。',['plate','chuck'],null,'看两种原料','肥牛 · 取材举例'),
+  ...hotpotDishes,
+  term('金钱腱',[],'中式肉铺','前腱还可按肌束细分，金钱腱就是其中一种取法。各地肉铺的修割习惯略有差异。',['shank','forelimb'],null,'看前肢位置','金钱腱 · 前肢区域参照',['fineCuts','cnCuts']),
+  term('后腿肉的细分',[],'中式分割','牛霖以股四头肌为主，米龙含半膜肌。大黄瓜条以股二头肌为主，小黄瓜条以半腱肌为主。它们都出自大腿，各有各的位置。',['round'],null,'看大腿取材区','后腿分割 · 区域参照',[],['牛霖','米龙','大黄瓜条','小黄瓜条'])
+];
+const searchKey=value=>value.normalize('NFKC').toLowerCase().replace(/橫/g,'横').replace(/隔膜/g,'膈膜').replace(/[\s,，./／·‐‑–—()-]/g,'');
+const columnNames={steak:'常用中文名',english:'英文主名',place:'通俗部位',muscle:'主要肌肉',cut:'中式分割',hotpot:'潮汕火锅'};
+function nameCell(id,key,query) {
+  const name=comparisonName(id,key);
+  if(key==='english') {
+    const variants=cutProfiles[id].terms;
+    const match=query && !searchKey(name).includes(query) && (variants.find(([term])=>searchKey(term).includes(query)) ||
+      (/[a-z]/.test(query) && variants.find(([,meaning])=>searchKey(meaning).includes(query))));
+    let sub=id==='fat'?'<small>英文释义</small>':'';
+    if(tableView==='full' && variants.length) {
+      sub+=`<details class="tableVariants"${match?' open':''}><summary>别名与切法</summary>${englishTermsList(variants)}</details>`;
+    } else if(match) {
+      sub+=`<small class="matchedName"><span lang="en">${esc(match[0])}</span> · ${esc(match[1])}</small>`;
+    }
+    return `<span lang="en" class="primaryEnglish" title="${esc(comparisonNote(id,'english'))}">${esc(name)}</span>${sub}`;
+  }
+  if(key==='hotpot' && !hotpotByPart[id].length) return '<span class="noEquivalent" aria-label="未收录专名" title="未收录专名">—</span>';
+  const note=comparisonNote(id,key);
+  return esc(name)+(note && note!=='国标部位'?`<small>${esc(note)}</small>`:'');
+}
+function comparisonRow(id,columns,query) {
   const item=cutNames[id];
-  const cells=nameKeys.map(key=>{
-    const classes=[key===state.nameMode?'currentName':'', key==='english'?'englishCell':''].filter(Boolean).join(' ');
-    const active=classes?` class="${classes}"`:'';
-    if(key==='steak') return `<th scope="row"${active}><button class="partLink" data-profile="${id}" aria-label="查看${esc(item.steak)}详情">${dot(id)}${esc(item.steak)}</button></th>`;
-    return `<td data-label="${nameModes[key]}"${active}>${nameCell(id,key)}</td>`;
+  const cells=columns.map(key=>{
+    const classes=[key===state.nameMode?'currentName':'',key+'Cell'].filter(Boolean).join(' ');
+    if(key==='steak') {
+      const alias=query && !searchKey(item.steak).includes(query) && item.aliases.find(value=>/[\u3400-\u9fff]/.test(value) && searchKey(value).includes(query));
+      return `<th scope="row" class="${classes}"><a class="partLink" href="#part-${id}" data-profile="${id}" aria-label="查看${esc(item.steak)}详情">${dot(id)}${esc(item.steak)}</a>${alias?`<small>${esc(alias)}</small>`:''}</th>`;
+    }
+    return `<td data-label="${columnNames[key]}" class="${classes}">${nameCell(id,key,query)}</td>`;
   }).join('');
-  return `<tr data-profile="${id}">${cells}<td class="jumpCell"><button data-jump="${id}" aria-label="在${referencePosition(id)}定位${esc(item.steak)}">${referencePosition(id)}</button></td></tr>`;
+  return `<tr data-profile="${id}">${cells}<td class="jumpCell"><button type="button" data-jump="${id}" aria-label="在${referencePosition(id)}定位${esc(item.steak)}">${referencePosition(id)}</button></td></tr>`;
+}
+function termCard(entry) {
+  const i=terms.indexOf(entry);
+  return `<article class="entry"><h3><a class="entryName" href="${detailHash(null,entry)}" data-read-term="${i}">${esc(entry.name)}</a></h3>
+    ${entry.aliases.length?`<span class="entryAlias">${esc(entry.aliases.join(' · '))}</span>`:''}
+    <p>${esc(entry.desc)}</p><button type="button" class="mapText" data-term="${i}">${esc(entry.button)}</button></article>`;
 }
 function glossary(searchChanged=false) {
-  const query=searchKey($('search').value);
+  const query=searchKey($('search').value.trim());
   const matches=values=>values.some(value=>searchKey(value).includes(query));
-  const foundTerms=terms.filter(t=>matches([t.name,...(t.aliases || []),t.kind,t.desc]));
-  const related=new Set(terms.filter(t=>query && matches([t.name,...(t.aliases || [])])).flatMap(t=>t.ids));
-  const groups=regions.map(r=>{
-    const ids=r.ids.filter(id=>{
-      const c=cutNames[id],p=P[id];
-      return related.has(id) || matches([...nameKeys.map(k=>comparisonName(id,k)),...c.aliases,p.cn,p.en,r.name]);
-    });
-    return ids.length?`<tbody><tr class="regionRow"><th colspan="${nameKeys.length+1}" scope="rowgroup">${esc(r.name)}</th></tr>${ids.map(comparisonRow).join('')}</tbody>`:'';
-  }).join('');
-  const headers=nameKeys.map(k=>`<th scope="col"${k===state.nameMode?' class="currentName"':''}>${nameModes[k]}</th>`).join('');
-  $('nameTable').innerHTML=`<thead><tr>${headers}<th scope="col">图中位置</th></tr></thead>${groups}`;
-  $('nameTableWrap').hidden=!groups;
+  const namesOf=t=>[t.name,...t.aliases,...(t.keywords || [])];
+  const related=new Set(terms.filter(t=>query && matches(namesOf(t))).flatMap(t=>t.ids));
+  const columns=tableView==='full'?nameKeys:['steak','english',['muscle','cut','hotpot'].includes(state.nameMode)?state.nameMode:'place'];
+  const groups=regions.map(r=>({name:r.name,ids:r.ids.filter(id=>{
+    const c=cutNames[id],p=P[id];
+    return related.has(id) || matches([...nameKeys.map(k=>comparisonName(id,k)),...c.aliases,...cutProfiles[id].terms.map(([name])=>name),p.cn,p.en,r.name]);
+  })})).filter(r=>r.ids.length);
+  const count=groups.reduce((sum,r)=>sum+r.ids.length,0);
+  const table=$('nameTable');
+  table.classList.toggle('fullTable',tableView==='full');
+  const compactKey=$('compactTableKey');
+  compactKey.hidden=tableView==='full';
+  compactKey.lastElementChild.textContent='图中位置 · '+columnNames[columns[2]];
+  for(const button of $('directoryViews').children) button.setAttribute('aria-pressed',String(button.dataset.view===tableView));
+  const headers=columns.map(k=>`<th scope="col" class="${k}Head">${k==='place' && tableView==='quick'?'图中部位':columnNames[k]}</th>`).join('');
+  table.innerHTML=`<thead><tr>${headers}<th scope="col" class="jumpHead">图中位置</th></tr></thead>`+groups.map(r=>
+    `<tbody><tr class="regionRow"><th colspan="${columns.length+1}" scope="rowgroup">${esc(r.name)}</th></tr>${r.ids.map(id=>comparisonRow(id,columns,query)).join('')}</tbody>`).join('');
+  $('nameTableWrap').hidden=!count;
+  const foundTerms=terms.filter(t=>matches([...namesOf(t),t.kind,t.desc]));
   const landmarks=[...bones,...ranges].map(id=>P[id]).filter(p=>matches([p.cn,p.en,p.desc]));
-  $('glossgrid').innerHTML=foundTerms.map(t=>`<article class="entry"><h3>${esc([t.name,...(t.aliases || [])].join('／'))}</h3><small>${esc(t.kind)}</small>
-    <p>${esc(t.desc)}</p><button data-term="${terms.indexOf(t)}">${esc(t.button)}</button></article>`).join('');
-  $('landmarkList').innerHTML=landmarks.map(p=>`<article class="entry"><h3>${dot(p.id)}${esc(p.cn)}</h3>
-    <p>${esc(p.desc)}</p><button data-jump="${p.id}">定位到${referencePosition(p.id)}</button></article>`).join('');
-  for(const [panel,count,total] of [['termPanel','termCount',foundTerms.length],['landmarkPanel','landmarkCount',landmarks.length]]) {
-    $(panel).hidden=!total;
-    $(count).textContent=total+' 项';
-    if(searchChanged) $(panel).open=!!query && total>0;
+  const lists=[
+    ['termPanel','termCount','glossgrid',foundTerms.filter(t=>t.kind!=='潮汕火锅')],
+    ['hotpotPanel','hotpotCount','hotpotList',foundTerms.filter(t=>t.kind==='潮汕火锅')]
+  ];
+  for(const [panel,counter,list,entries] of lists) {
+    $(list).innerHTML=entries.map(termCard).join('');
+    $(panel).hidden=!entries.length;
+    $(counter).textContent=entries.length;
+    if(searchChanged) $(panel).open=!!query && entries.some(t=>matches(namesOf(t)) || !count);
   }
-  $('noMatches').hidden=!!groups||!!foundTerms.length||!!landmarks.length;
+  $('landmarkList').innerHTML=landmarks.map(p=>`<article class="entry"><h3><button type="button" class="entryName" data-profile="${p.id}">${dot(p.id)}${esc(p.cn)}</button></h3>
+    <p>${esc(p.desc)}</p><button type="button" class="mapText" data-jump="${p.id}">${mapJumpText(p.id)}</button></article>`).join('');
+  $('landmarkPanel').hidden=!landmarks.length;
+  $('landmarkCount').textContent=landmarks.length;
+  if(searchChanged) $('landmarkPanel').open=!!query && landmarks.some(p=>matches([p.cn,p.en]) || (!count && !foundTerms.length));
+  const extra=foundTerms.length+landmarks.length;
+  $('matchCount').textContent=query && extra ? `${count} 个部位 · ${extra} 个相关词条` : `${count} 个部位`;
+  $('noMatches').hidden=!!count || !!extra;
 }
+
 function row(id) {
   const name=choiceName(id,state.nameMode);
   return `<div class="layer" id="row-${id}"><label><input type="checkbox" id="check-${id}" data-toggle="${id}" aria-label="显示${esc(name)}">${dot(id)}</label><button data-p="${id}">${esc(name)}</button></div>`;
@@ -314,6 +402,13 @@ $('presets').innerHTML=presets.map(presetButton).join('');
 $('sliceSelect').innerHTML=Array.from({length:19},(_,i)=>`<option value="${i+1}">${tag(i+1)} · ${i<13?'第 '+(i+1)+' 肋':'第 '+(i-12)+' 腰椎'}</option>`).join('');
 $('strip').innerHTML=Array.from({length:19},(_,i)=>`<button data-n="${i+1}" aria-pressed="false">${tag(i+1)}</button>`).join('');
 $('search').addEventListener('input',()=>glossary(true));
+$('directoryViews').addEventListener('click',e=>{
+  const button=e.target.closest('[data-view]');
+  if(button && tableView!==button.dataset.view) {
+    tableView=button.dataset.view;
+    glossary();
+  }
+});
 $('selectionDetail').onclick=showCurrentDetails;
 $('sideReset').onclick=()=>{stopPlay();state=fresh();$('boneOptions').open=false;updateNames();render();};
 $('prevSlice').onclick=()=>selectSlice(state.n-1); $('nextSlice').onclick=()=>selectSlice(state.n+1);
@@ -338,7 +433,8 @@ document.addEventListener('change',e=>{
   if(id) togglePart(id,e.target.checked);
 });
 document.addEventListener('click',e=>{
-  const element=e.target.closest('[data-preset],[data-mode],[data-cross-toggle],[data-n],[data-slice],[data-p],[data-part],[data-jump],[data-profile],[data-term],[data-dish]');
+  if(e.target.closest('.tableVariants')) return;
+  const element=e.target.closest('[data-read-term],[data-preset],[data-mode],[data-cross-toggle],[data-n],[data-slice],[data-p],[data-part],[data-jump],[data-profile],[data-term],[data-dish]');
   if(!element) return;
   const d=element.dataset;
   if(d.mode) {
@@ -354,7 +450,14 @@ document.addEventListener('click',e=>{
   }
   if(d.n||d.slice) return selectSlice(Number(d.n||d.slice),false);
   if(d.jump) return locatePart(d.jump);
-  if(d.profile) return focusPart(d.profile,true);
+  if(d.profile || d.readTerm!==undefined) {
+    if(element.matches('a') && (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button!==0)) return;
+    e.preventDefault();
+    const entry=d.readTerm===undefined ? null : terms[Number(d.readTerm)];
+    const hash=detailHash(d.profile,entry);
+    if(location.hash!==hash) history.pushState(null,'',hash);
+    return entry ? selectTerm(entry) : focusPart(d.profile,true);
+  }
   if(d.dish) {
     const dish=hotpotDishes.find(item=>item.name===d.dish);
     state.focus=dish.ids[0]; state.term=dish; state.regionalLabel=dish.region;
@@ -377,4 +480,16 @@ document.addEventListener('keydown',e=>{
 $('mobileControlsToggle').onclick=()=>{mobileControlsOpen=!mobileControlsOpen;compareLayout();};
 if(narrowLayout.addEventListener) narrowLayout.addEventListener('change',compareLayout);
 else narrowLayout.addListener(compareLayout);
+function readDetailHash() {
+  const hash=location.hash;
+  if(hash.startsWith('#part-')) {
+    const id=hash.slice(6);
+    if(Object.hasOwn(P,id)) focusPart(id,true);
+  } else if(hash.startsWith('#term-')) {
+    const entry=terms.find(t=>detailHash(null,t)===hash);
+    if(entry) selectTerm(entry);
+  }
+}
+window.addEventListener('hashchange',readDetailHash);
 updateNames(); render(); compareLayout();
+readDetailHash();

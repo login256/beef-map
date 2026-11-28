@@ -3,9 +3,13 @@
 const auditRows = document.getElementById('auditRows');
 for (const part of parts) {
   const row = auditRows.insertRow();
+  row.id = 'ref-' + part.id;
   const heading = document.createElement('th');
   heading.scope = 'row';
-  heading.textContent = partName(part.id);
+  const article = document.createElement('a');
+  article.href = './index.html#part-' + part.id;
+  article.textContent = partName(part.id);
+  heading.append(article);
   const mapping = cutNames[part.id];
   if (mapping) {
     const english = document.createElement('span');
