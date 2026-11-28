@@ -3,3 +3,13 @@
 [打开在线图谱](https://login256.github.io/beef-map/)
 
 交互对照牛胴体侧视图、截面与五种部位叫法。[关于图谱与核对依据](https://login256.github.io/beef-map/about.html)
+
+## 作者与许可
+
+© 2026 [login256](https://github.com/login256)。
+
+- 网站代码采用 [MIT 许可证](LICENSE.txt)，允许修改、分发及商用。分发代码或其实质性部分时，请保留版权声明和许可全文。
+- 原创文字、示意图和名称对照表的编排采用 [CC BY-NC-SA 4.0](LICENSE-CONTENT.txt)。非商业转载或改编时，请署名、链接原作与许可，并注明所作修改。分享改编作品时沿用相同许可。这也适用于写在 JavaScript 文件中的图文内容。
+- 第三方资料的使用以各自来源的条款为准。
+
+[署名示例](https://login256.github.io/beef-map/about.html#license) · [反馈与授权联系](https://github.com/login256/beef-map/issues)

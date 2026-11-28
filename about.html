@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#f4f2ec">
-  <meta name="description" content="牛肉部位地图的绘图约定、各部位的位置说明和参考资料。">
+  <meta name="author" content="login256">
+  <meta name="description" content="牛肉部位地图的作者与使用许可、绘图约定、部位说明和核对依据。">
   <title>关于图谱 · 牛肉部位地图</title>
   <link rel="stylesheet" href="./assets/atlas.css">
 </head>
@@ -14,6 +15,14 @@
     <h1>关于图谱</h1>
     <a class="backLink" href="./index.html">返回牛肉部位地图</a>
   </header>
+  <section class="panel conventions" id="license" aria-labelledby="licenseTitle">
+    <h2 id="licenseTitle">作者与使用许可</h2>
+    <p>《牛肉部位地图》（Beef Map）由 <a href="https://github.com/login256" rel="author">login256</a> 制作与维护。</p>
+    <p id="code-license"><strong>网站代码</strong>采用 <a href="./LICENSE.txt" rel="license">MIT 许可证</a>，可以修改、分发或商用。分发代码或其实质性部分时，请保留版权声明和许可全文。</p>
+    <p id="content-license"><strong>原创图文</strong>（文字、示意图和名称对照表的编排）采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" rel="license">CC BY-NC-SA 4.0</a>。可在非商业用途下转载或改编。请署名 login256 并链接原作和许可。如有修改，请注明。公开分享改编作品时，请沿用相同许可。</p>
+    <p class="creditExample"><strong>署名示例</strong>　《<a href="https://login256.github.io/beef-map/">牛肉部位地图</a>》，login256，<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license">CC BY-NC-SA 4.0</a>。</p>
+    <p>引用的标准、论文和实物切面图按各自来源的条款使用。如需商用本站原创图文，或想反馈部位名称与图中位置，可在 <a href="https://github.com/login256/beef-map/issues">GitHub Issues 联系作者</a>。<a href="./LICENSE-CONTENT.txt" rel="license">图文许可全文</a></p>
+  </section>
   <section class="panel conventions" aria-labelledby="conventionsTitle">
     <h2 id="conventionsTitle">绘图约定</h2>
     <p>按美加分割规格定位肋段，用中国分割标准核对中文名。表内的“代表切面”表示该部位在图中选取的示例，端点和厚度随个体及修割变化。</p>
@@ -29,11 +38,19 @@
       <tbody id="auditRows"></tbody>
     </table>
   </section>
-  <footer class="siteFooter">
-    <a href="./index.html">返回牛肉部位地图</a>
-    <a id="sourceDownload" href="./beef-atlas-project.zip" download hidden>下载可编辑项目</a>
-  </footer>
 </main>
+<footer class="siteFooter">
+  <div class="footerRow">
+    <span>© 2026 <a href="https://github.com/login256" rel="author">login256</a></span>
+    <nav aria-label="页脚导航">
+      <a href="./index.html">返回地图</a>
+      <a href="#code-license">代码 MIT</a>
+      <a href="#content-license">图文 CC BY-NC-SA 4.0</a>
+      <a href="https://github.com/login256/beef-map">GitHub 仓库</a>
+      <a id="sourceDownload" href="./beef-atlas-project.zip" download hidden>下载可编辑项目</a>
+    </nav>
+  </div>
+</footer>
 <script src="./assets/anatomy.js"></script>
 <script src="./assets/names.js"></script>
 <script src="./assets/about.js"></script>
