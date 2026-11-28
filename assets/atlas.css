@@ -29,9 +29,12 @@ header p,.backLink { grid-column:1/-1; }
 .backLink { justify-self:start; }
 .repoNav { align-self:start; justify-self:end; display:flex; align-items:center; gap:6px; }
 .repoNav a { display:inline-flex; align-items:center; justify-content:center; min-height:32px; border-radius:7px; font-size:.87rem; line-height:1.2; font-weight:600; text-decoration:none; white-space:nowrap; }
-.repoLink { padding:4px 6px; }
-.repoLink span { margin-left:.25em; }
-.repoLink:hover { text-decoration:underline; }
+.authorLink { gap:.35em; padding-inline:3px; color:var(--ink); }
+.authorLabel { font-size:.8rem; font-weight:400; color:var(--muted); }
+.authorLink:hover span:last-child { text-decoration:underline; }
+.repoLink { width:36px; }
+.repoLink img { display:block; width:22px; height:auto; }
+.repoLink:hover { background:#e4eadf; }
 .starLink { gap:5px; padding:4px 9px; border:1px solid #b8c9b9; background:var(--paper); color:var(--forest); }
 .starLink:hover { border-color:var(--forest); background:#eaf0e6; }
 .starLink svg { width:15px; height:15px; margin:0; flex:none; }
@@ -223,8 +226,6 @@ svg .dishMarker .svglabel { pointer-events:bounding-box; cursor:pointer; }
   .footerRow { flex-direction: column; }
   header { column-gap:6px; margin-bottom:10px; }
   .repoNav { gap:3px; }
-  .repoLink { padding-inline:3px; }
-  .repoLink span { display:none; }
   .starLink { padding-inline:6px; }
   header p { font-size: .8rem; }
   .atlasLayout { gap: 8px; }
@@ -270,6 +271,10 @@ svg .dishMarker .svglabel { pointer-events:bounding-box; cursor:pointer; }
   .auditTable tbody tr { display: grid; gap: 6px; padding: 12px; border-bottom: 1px solid var(--rule); }
   .auditTable tbody tr:last-child { border: 0; }
   .auditTable tbody th,.auditTable tbody td { display: block; border: 0; padding: 0; }
+}
+@media (max-width:460px) {
+  .repoNav { display:grid; grid-template-columns:auto auto; gap:0 3px; }
+  .repoNav .authorLink { grid-column:1/-1; justify-self:end; min-height:26px; }
 }
 @media (max-width:350px) {
   header h1 { font-size:1.48rem; }
