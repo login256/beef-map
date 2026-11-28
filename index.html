@@ -5,15 +5,23 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#f4f2ec">
   <meta name="author" content="login256">
-  <meta name="description" content="从牛的侧面和横截面对照牛肉部位，按肋骨、腰椎和分割规格查找眼肉、里脊、牛小排与中式叫法。">
+  <meta name="description" content="从牛的侧面和横截面对照牛肉部位，按肋骨和腰椎查找牛排中英文名、肌肉名、中式分割和潮汕牛肉火锅叫法。">
   <title>牛肉部位地图</title>
   <link rel="stylesheet" href="./assets/atlas.css">
+  <script defer src="./assets/github.js"></script>
 </head>
 <body>
 <main>
   <header>
-    <div><div class="eyebrow">BEEF MAP</div><h1>牛肉部位地图</h1>
-    <p class="muted">沿肋骨和腰椎对照侧面与截面，找到一块肉在牛身上的位置。</p></div>
+    <div><div class="eyebrow">BEEF MAP</div><h1>牛肉部位地图</h1></div>
+    <nav class="repoNav" aria-label="GitHub 项目">
+      <a class="repoLink" href="https://github.com/login256/beef-map" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 查看 login256/beef-map 仓库">GitHub<span> 仓库</span></a>
+      <a class="starLink" href="https://github.com/login256/beef-map#start-of-content" target="_blank" rel="noopener noreferrer" aria-label="前往 GitHub 为 Beef Map 点 Star" title="前往 GitHub 为 Beef Map 点 Star">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.8 5.7 6.3.9-4.6 4.4 1.1 6.3-5.6-3-5.6 3 1.1-6.3L3 9.6l6.2-.9Z"/></svg>
+        <span lang="en">Star</span><span class="starCount" hidden></span>
+      </a>
+    </nav>
+    <p class="muted">沿肋骨和腰椎对照侧面与截面，找到一块肉在牛身上的位置。</p>
   </header>
   <div class="atlasLayout">
     <section class="panel" id="meatPanel" aria-label="牛肉部位与骨骼选择">
@@ -157,7 +165,7 @@
   </div>
   <section class="panel glossary" aria-labelledby="compareTitle">
     <div class="head"><div><h2 id="compareTitle">牛肉名称对照表</h2><div class="subhead">点名称看详情，点位置回到图中。</div></div>
-      <input type="search" class="search" id="search" placeholder="搜菲力、腰大肌、横膈膜、吊龙…" aria-label="搜索部位和别名">
+      <input type="search" class="search" id="search" placeholder="搜菲力、Ribeye、腰大肌、吊龙…" aria-label="搜索中英文部位名和别名">
     </div>
     <div id="nameTableWrap">
       <table class="nameTable" id="nameTable" aria-labelledby="compareTitle"></table>

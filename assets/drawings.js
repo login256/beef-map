@@ -9,6 +9,21 @@ const line = (d,stroke,width=1,attrs='') => path(d,'none',stroke,width,attrs);
 const ellipse = (cx,cy,rx,ry,fill,stroke) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${fill}" stroke="${stroke}" stroke-width="1.3"/>`;
 const txt = (x,y,t,size=13,cls='hint',anchor='middle') =>
   `<text x="${x}" y="${y}" font-size="${size}" text-anchor="${anchor}" class="${cls}">${esc(t)}</text>`;
+// Use familiar short labels on the drawing. The focus target and the table keep the full cut name.
+function diagramName(id, section=0) {
+  const name=partName(id,state.nameMode,section);
+  if(state.nameMode!=='english') return name;
+  if(id==='fat') return 'Chest Fat';
+  if(name==='New York Strip') return 'NY Strip';
+  return name.replace(/ Steak$/,'');
+}
+function cutText(id,x,y,label,size=13,anchor='middle') {
+  if(state.nameMode!=='english' || !cutNames[id]) return txt(x,y,label,size,'svglabel',anchor);
+  const lines=label.split('\n');
+  const content=lines.length===1 ? esc(label) : lines.map((part,i)=>
+    `<tspan x="${x}" dy="${i?'1.08em':'-.48em'}">${esc(part)}</tspan>`).join('');
+  return `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="${size}" lang="en" class="svglabel englishCut">${content}</text>`;
+}
 const boneLine = (d,width) => line(d,boneEdge,width)+line(d,boneFill,width-2.5);
 function group(id,shape,view,outer=false,label=partName(id,state.nameMode,view==='cross'?state.n:0)) {
   if (!state.visible.has(id) || (ranges.includes(id) && !state.showRanges)) return '';
@@ -78,6 +93,8 @@ const sideLabels = {
   sirloin:[588,87], tri:[546,176], round:[632,172], shank:[194,274],
   hindShank:[614,259], flank:[489,239], inter:[341,153]
 };
+// English labels around the ribs need more horizontal room than the Chinese labels.
+const englishSideLabels={tender:[473,114], hanger:[425,162], inter:[326,152], skirt:[347,194]};
 function drawSide() {
   const stack=[];
   if(state.outline) stack.push(path(bodySide,'#f1f0e8','#bfc7b7',1.5));
@@ -147,13 +164,14 @@ function drawSide() {
     stack.push(`<g class="guide">${line(guide,'#47775f',9,'opacity=".13"')}${line(guide,'#356955',1.8,'stroke-dasharray="4 4"')}${txt(x,37,state.gap?tag(state.n)+'–'+tag(state.n+1):tag(state.n),13,'svglabel')}</g>`);
   }
   if(state.labels) {
-    for(const [id,[a,b]] of Object.entries(sideLabels)) {
+    for(const [id,position] of Object.entries(sideLabels)) {
+      const [a,b]=(state.nameMode==='english' && englishSideLabels[id]) || position;
       if(!state.visible.has(id)||depthFor[id]>state.step) continue;
       if(state.nameMode==='hotpot' && ['chuck','blade','flank'].includes(id)) continue;
       // Deep labels stay explicitly qualified even where the near body wall is omitted.
-      const name=partName(id,state.nameMode);
-      const t=id==='tender' && hiddenDeep?name+'（深）':name;
-      stack.push(txt(a,b,t,14,'svglabel'));
+      const name=diagramName(id);
+      const label=id==='tender' && hiddenDeep ? name+(state.nameMode==='english'?' (deep)':'（深）') : name;
+      stack.push(cutText(id,a,b,label,14));
     }
     // Label these sampling areas separately from the boundaries of the selected muscle.
     const dishLabel=(id,dish,x,y,endX,endY,align)=>{
@@ -169,7 +187,7 @@ function drawSide() {
     const sideCallout=(id,anchor,end,label,align='end')=>{
       if(!state.visible.has(id) || depthFor[id]>state.step || (ranges.includes(id)&&!state.showRanges)) return;
       stack.push(line(poly([anchor,end]),'#857d65',1.1,'class="guide"'),
-        txt(end[0]+(align==='end'?-3:3),end[1]+3,label,12,'svglabel',align));
+        cutText(id,end[0]+(align==='end'?-3:3),end[1]+3,label,12,align));
     };
     sideCallout('spine',[138,50],[110,40],'棘突');
     sideCallout('ribs',sideRibAt(11,.49),[397,182],'肋骨','start');
@@ -178,7 +196,7 @@ function drawSide() {
     sideCallout('forelimb',[190,208],[159,199],'前肢骨');
     sideCallout('pelvis',[600,88],[627,62],'骨盆','start');
     sideCallout('hindlimb',[568,169],[574,150],'股骨');
-    sideCallout('fat',[111,230],[85,247],partName('fat',state.nameMode));
+    sideCallout('fat',[111,230],[85,247],diagramName('fat'));
     sideCallout('backribs',sideRibAt(10.5,.27),[370,138],'背肋排','start');
     sideCallout('plate',sideRibAt(10.2,.98),[349,277],'胸腹区','start');
     sideCallout('flankzone',[505,234],[466,272],'后腹区','start');
@@ -265,10 +283,10 @@ function drawCross() {
   const stack=[], labels=[];
   const seen=id=>state.visible.has(id)&&inSection(id,n,gap);
   const mirror=html=>(state.half?[1]:[-1,1]).map(k=>`<g transform="translate(${cx} 0) scale(${k} 1)">${html}</g>`).join('');
-  const name=id=>partName(id,state.nameMode,n);
+  const name=id=>diagramName(id,n);
   const add=(id,html,label)=>{if(seen(id)) stack.push(group(id,mirror(html),'cross',false,label));};
-  const annotate=(id,x,y,size=13,title=name(id))=>{
-    if (state.labels && seen(id)) labels.push(txt(cx+x,y,title,size,'svglabel'));
+  const annotate=(id,x,y,size=13,title=name(id),anchor='middle')=>{
+    if (state.labels && seen(id)) labels.push(cutText(id,cx+x,y,title,size,anchor));
   };
   // Leave the medial edge unstroked where the two filled halves meet.
   const shoulder=q<=6 ? 7*Math.sin((q-1)*Math.PI/5) : 0;
@@ -284,11 +302,11 @@ function drawCross() {
     const d=`M${pos-size*.87} ${y-size*.4} Q${pos-size*.8} ${y-size} ${pos+size*.36} ${y-size*.87} Q${pos+size*1.38} ${y-size*.73} ${pos+size*1.19} ${y+size*.2} Q${pos+size*.92} ${y+size} ${pos} ${y+size*.85} Q${pos-size*1.02} ${y+size*.63} ${pos-size*.87} ${y-size*.4}Z`;
     add('tender',tissue('tender',d));
     if(thor && state.labels) {
-      labels.push(line(`M${cx+pos+5} ${y+3} l18 46 h6`,'#648573',1,'class="guide"'),txt(cx+pos+32,y+53,name('tender')+'细端',12,'svglabel','start'));
+      labels.push(line(`M${cx+pos+5} ${y+3} l18 46 h6`,'#648573',1,'class="guide"'),cutText('tender',cx+pos+32,y+53,name('tender')+(state.nameMode==='english'?' tip':'细端'),12,'start'));
     } else annotate('tender',pos,y+4,12);
   }
   add('hanger',tissue('hanger','M8 145 Q14 135 24 137 L31 146 Q25 162 14 169 L9 160Z'));
-  annotate('hanger',18,162,11);
+  annotate('hanger',18,state.nameMode==='english'?169:162,11);
   const skirtCenter=.86-(Math.min(12,Math.max(6,q))-6)*.061;
   add('skirt',tissue('skirt',wall.band(skirtCenter-.075,skirtCenter+.065,-18,-9)));
   const skirtLabel=wall.offset(skirtCenter,-17);
@@ -322,7 +340,9 @@ function drawCross() {
   add('chuckShort',tissue('chuckShort',wall.band(.32,.68,7,23)));
   add('short',tissue('short',wall.band(.54,.84,7,23)));
   for (const [id,t] of [['chuckShort',.51],['short',.69]]) {
-    const p=wall.offset(t,17); annotate(id,p[0],p[1]+3,12);
+    const p=wall.offset(t,17);
+    if(state.nameMode==='english' && id==='short') annotate(id,p[0],p[1]+3,12,'Plate Short\nRibs','start');
+    else annotate(id,p[0],p[1]+3,12);
   }
   add('brisket',tissue('brisket',`M4 ${floor+14} Q${W*.45} ${floor+8} ${W*.70} ${floor-35} L${W*.82} ${floor-22} Q${W*.63} ${floor+20} 5 ${floor+27}Z`));
   annotate('brisket',W*.49,floor+7,12);
@@ -333,7 +353,7 @@ function drawCross() {
       if(!state.labels || !seen(id)) return;
       const [x,y]=profile.anchor;
       labels.push(line(`M${coords([cx+x,y])} L411 ${labelY} H420`,edge,1.15,'class="guide"'),
-        txt(474,labelY+4,name(id),13,'svglabel','end'));
+        cutText(id,474,labelY+4,name(id),13,'end'));
     };
     shoulderPart('scapula',bone,Math.max(48,bone.anchor[1]-23),scapulaEdge);
     if(seen('blade')) {
@@ -350,9 +370,11 @@ function drawCross() {
     const primary=longIds.includes(state.focus)?state.focus:longIds[0];
     const both=longIds.length===2;
     const paint=both?`url(#join-${longIds[0]})`:P[primary].color;
-    const title=[...new Set(longIds.map(name))].join('／');
+    const english=state.nameMode==='english';
+    const title=[...new Set(longIds.map(id=>partName(id,state.nameMode,n)))].join(english?' / ':'／');
+    const label=[...new Set(longIds.map(name))].join(english?' /\n':'／');
     add(primary,path(longD,paint,'#955b51'),title);
-    annotate(primary,longWidth*.58,81,13,title);
+    annotate(primary,longWidth*.58,81,13,label);
   }
   if(seen('cap')) {
     const thickness=15-(q-6)*1.6;
@@ -371,7 +393,8 @@ function drawCross() {
     <linearGradient id="join-chuck"><stop offset="0" stop-color="${P.chuck.color}"/><stop offset="1" stop-color="${P.eye.color}"/></linearGradient>
     <linearGradient id="join-eye"><stop offset="0" stop-color="${P.eye.color}"/><stop offset="1" stop-color="${P.striploin.color}"/></linearGradient></defs>`;
   const diagram=state.half?`<g clip-path="url(#right-half)">${stack.join('')}</g>${line(`M${cx} 29 V${floor+29}`,'#a6b2a4',1,'stroke-dasharray="3 5"')}`:stack.join('');
-  if(state.cavity) labels.push(txt(cx+(state.half?61:0),231,!thor?'腹腔':q>=8.5?'胸腹交界':'胸腔',15,'cavityLabel'));
+  const cavityX=state.half ? (state.nameMode==='english'?32:61) : 0;
+  if(state.cavity) labels.push(txt(cx+cavityX,231,!thor?'腹腔':q>=8.5?'胸腹交界':'胸腔',15,'cavityLabel'));
   const orientation=txt(cx,16,'背侧 ↑',13)+txt(cx,362,'腹侧 ↓',13)
     +txt(12,29,state.half?'正中线分半':'牛左',12,'hint','start')+txt(468,29,'牛右',12,'hint','end');
   $('cross').innerHTML=definitions+diagram+labels.join('')+orientation;

@@ -11,7 +11,7 @@ const switches=['xray','labels','outline','guide','cavity','showRanges','showDet
 const narrowLayout=window.matchMedia('(max-width:850px)');
 const sourceLabels={
   cn:'国标 27643', cnCuts:'国标 17238', cnTerms:'国标 19480', fineCuts:'精细分割规范',
-  muscles:'肌肉名称对照', cfiaSpecs:'CFIA 采购规格', uyCuts:'中英分割手册',
+  usRetail:'美国餐饮分割图', muscles:'肌肉名称对照', cfiaSpecs:'CFIA 采购规格', uyCuts:'中英分割手册',
   skirtGuide:'澳洲红肉课堂', tradeGuide:'膈肌分割图', hangerMenu:'双语菜单', topSirloin:'上后腰脊商品名',
   ca:'CFIA 分割手册', us:'USDA IMPS', un:'UNECE 骨骼图', atlas:'实物切面', shoulder:'牛肩实物切面',
   dyce:'兽医解剖学', thorax:'反刍动物解剖', loin:'腰大肌定位', cap:'眼肉分割图', skirt:'外裙肉规格',
@@ -27,14 +27,23 @@ function titleForSection() {
 }
 function sectionDescription() {
   const q=station(state.n,state.gap);
-  const name=id=>partName(id,state.nameMode,state.n);
+  const name=id=>{
+    const label=partName(id,state.nameMode,state.n);
+    return state.nameMode==='english'?' '+label+' ':label;
+  };
   if(state.nameMode==='hotpot') {
     if(q<landmarks.chuckRib) return '前肩靠近后颈的脖仁。匙仁位于脖仁下方，匙柄又在匙仁下方。侧视图标出两处方位，截面按实际画出的组织标名。';
     if(q<=landmarks.ribLoin) return '吊龙沿背脊取材，旁边带脂的部分叫吊龙伴。图中用肋背的眼肉心和上盖帮助辨认这两个位置。';
     return '腰背的外脊在上，深层的里脊在下。潮州地方标准称里脊为吊龙，餐饮中也用吊龙指背脊长条肉。';
   }
-  if(q===landmarks.chuckRib) return '上脑与眼肉在这里交界。两边的背最长肌相连，开关两个部位可看同一块肌肉如何换商品名称。';
-  if(q===landmarks.ribLoin) return '这是眼肉和外脊的分割线。背最长肌从胸段继续向腰段延伸，下方也是胸腹肉与后腹区的交界。';
+  if(q===landmarks.chuckRib) {
+    const pair=state.nameMode==='english' ? cutNames.chuck.english+' 与 '+cutNames.eye.english+' ' : '上脑与眼肉';
+    return pair+'在这里交界。两边的背最长肌相连，开关两个部位可看同一块肌肉如何换商品名称。';
+  }
+  if(q===landmarks.ribLoin) {
+    const pair=state.nameMode==='english' ? ' '+cutNames.eye.english+' 与 '+cutNames.striploin.english+' ' : '眼肉和外脊';
+    return '这里是'+pair+'的分割线。背最长肌从胸段继续向腰段延伸，下方也是胸腹肉与后腹区的交界。';
+  }
   if(q<landmarks.chuckRib) return q<1.5?`前胸。背侧可以找到${name('chuck')}，胸骨两旁是${name('brisket')}。`:`前胸。${name('chuck')}靠背侧，${name('chuckShort')}贴在肋骨外侧，${name('brisket')}更靠近胸骨。`;
   if(q<landmarks.ribLoin) {
     const short=q<8.5?`肋骨外侧还可见${name('short')}的取材位置。`:q<10.5?'此处已越过胸腹小排 123A，仍在通用小排 123 的可选范围。':'此处已越过本图两种小排的取材肋段。';
@@ -79,10 +88,13 @@ function drawDetails() {
   const region=regions.find(r=>r.ids.includes(p.id))?.name || p.scope;
   const comparisons=mapping ? `<dl class="detailNames">${nameKeys.map(key=>`<div${key===state.nameMode?' class="currentName"':''}><dt>${nameModes[key]}</dt>
     <dd>${nameCell(p.id,key)}</dd></div>`).join('')}</dl>` : '';
+  const title=state.nameMode==='hotpot'?choiceName(p.id,'hotpot'):partName(p.id,state.nameMode);
+  const englishHeading=state.nameMode==='english' && mapping;
+  const subtitle=englishHeading ? `<small>${esc(mapping.steak)}</small>` : `<small lang="en">${esc(p.en)}</small>`;
   const hotpotNotes=state.nameMode==='hotpot' && mapping ? hotpotByPart[p.id].map(d=>
     `<p><strong>${esc(d.name)}</strong>${esc(d.desc)}</p>`).join('') : '';
   panel.innerHTML=`<div class="detailHead"><div><span class="detailKind">${esc(region)} · 部位详情</span>
-    <h2 id="detailName" tabindex="-1">${dot(p.id)}${esc(state.nameMode==='hotpot'?choiceName(p.id,'hotpot'):partName(p.id,state.nameMode))}</h2><small lang="en">${esc(p.en)}</small></div>
+    <h2 id="detailName" tabindex="-1"${englishHeading?' lang="en"':''}>${dot(p.id)}${esc(title)}</h2>${subtitle}</div>
     <button data-jump="${p.id}">定位到${referencePosition(p.id)}</button></div>${comparisons}
     ${hotpotNotes}
     ${mapping?`<p><strong>名称对应</strong>${esc(mapping.note)}</p>`:''}
@@ -105,7 +117,7 @@ function render() {
   const seeScapula=state.visible.has('scapula') && inSection('scapula',n,state.gap);
   const seeBlade=state.visible.has('blade') && inSection('blade',n,state.gap);
   $('crossDesc').textContent=sectionDescription()+(seeScapula?' 胸廓外上方的金色薄片是肩胛骨。':'')+
-    (seeBlade?` 紫色的${partName('blade',state.nameMode,n)}贴在肩胛骨朝体表的一面。`:'');
+    (seeBlade?` 紫色的「${partName('blade',state.nameMode,n)}」贴在肩胛骨朝体表的一面。`:'');
   $('crossNote').textContent=n>13?'腰椎、外脊和里脊的相对位置用于定位。左右肌肉作对称简化，截面积为示意。':
     state.gap?'肋间投影展开所选两肋之间的胸壁，便于看肋间肌。脊柱保留作方位参照。':
     '胸段沿同一根斜行肋骨展开，能同时比较背端、外侧和内侧的肉。实际横切一刀只会截到肋骨的一部分。';
@@ -231,15 +243,17 @@ const terms=[
   term('金钱腱','中式分割','国内精细分割可从前腱另取金钱腱。图中定位前肢作为参照，各地零售修割有差异。',['shank','forelimb'],null,'看前肢区域','金钱腱 · 前肢区域参照',['fineCuts','cnCuts']),
   term('牛霖／米龙／大黄瓜条／小黄瓜条','中式分割','牛霖以股四头肌为主，米龙含半膜肌等，大、小黄瓜条分别以股二头肌、半腱肌为主。图中给出共同的大腿区域。',['round'],null,'看后腿区域','后腿分割 · 区域参照')
 ];
-const searchKey=value=>value.normalize('NFKC').toLowerCase().replace(/橫/g,'横').replace(/隔膜/g,'膈膜').replace(/[\s/／·‐‑–—()-]/g,'');
+const searchKey=value=>value.normalize('NFKC').toLowerCase().replace(/橫/g,'横').replace(/隔膜/g,'膈膜').replace(/[\s./／·‐‑–—()-]/g,'');
 function nameCell(id,key) {
   const note=comparisonNote(id,key);
-  return esc(comparisonName(id,key))+(note?`<small>${esc(note)}</small>`:'');
+  const label=esc(comparisonName(id,key));
+  return (key==='english'?`<span lang="en">${label}</span>`:label)+(note?`<small>${esc(note)}</small>`:'');
 }
 function comparisonRow(id) {
   const item=cutNames[id];
   const cells=nameKeys.map(key=>{
-    const active=key===state.nameMode?' class="currentName"':'';
+    const classes=[key===state.nameMode?'currentName':'', key==='english'?'englishCell':''].filter(Boolean).join(' ');
+    const active=classes?` class="${classes}"`:'';
     if(key==='steak') return `<th scope="row"${active}><button class="partLink" data-profile="${id}" aria-label="查看${esc(item.steak)}详情">${dot(id)}${esc(item.steak)}</button></th>`;
     return `<td data-label="${nameModes[key]}"${active}>${nameCell(id,key)}</td>`;
   }).join('');

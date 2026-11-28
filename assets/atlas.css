@@ -24,7 +24,18 @@ h1,h2,h3,p { margin: 0; }
 h1 { font-size: clamp(1.8rem,3.2vw,2.45rem); letter-spacing: -.045em; line-height: 1.22; margin: .15rem 0 .25rem; }
 h2 { font-size: 1.13rem; } h3 { font-size: .98rem; }
 small,.mini,.note,.subhead,.muted,.sideDepthHint,.depthticks { color: var(--muted); }
-header { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 15px; }
+header { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:0 12px; margin-bottom:15px; }
+header p,.backLink { grid-column:1/-1; }
+.backLink { justify-self:start; }
+.repoNav { align-self:start; justify-self:end; display:flex; align-items:center; gap:6px; }
+.repoNav a { display:inline-flex; align-items:center; justify-content:center; min-height:32px; border-radius:7px; font-size:.87rem; line-height:1.2; font-weight:600; text-decoration:none; white-space:nowrap; }
+.repoLink { padding:4px 6px; }
+.repoLink span { margin-left:.25em; }
+.repoLink:hover { text-decoration:underline; }
+.starLink { gap:5px; padding:4px 9px; border:1px solid #b8c9b9; background:var(--paper); color:var(--forest); }
+.starLink:hover { border-color:var(--forest); background:#eaf0e6; }
+.starLink svg { width:15px; height:15px; margin:0; flex:none; }
+.starCount { border-left:1px solid var(--rule); padding-left:6px; font-variant-numeric:tabular-nums; font-size:.8rem; }
 .eyebrow { font-size: .73rem; letter-spacing: .22em; font-weight: 750; color: var(--forest); }
 header p { font-size: .94rem; }
 .backLink { flex-shrink: 0; font-size: .9rem; }
@@ -128,12 +139,12 @@ svg .dishMarker .svglabel { pointer-events:bounding-box; cursor:pointer; }
 .detailHead small,.detailKind,.detailNames dt,.detailNames small,.nameTable small { color:var(--muted); }
 .detailKind,.detailHead small { font-size:.84rem; }
 .detailHead button,.jumpCell button { flex-shrink:0; }
-.detailNames { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px; margin:13px 0; }
+.detailNames { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:4px; margin:13px 0; }
 .detailNames>div { padding:7px 10px; border-radius:5px; background:#f6f6f0; }
 .detailNames .currentName { background:#e6eee3; }
 .detailNames dt { font-size:.82rem; }
 .detailNames dd { margin:0; font-weight:650; }
-.detailNames small { margin-left:.5em; font-size:.76rem; font-weight:400; }
+.detailNames small { display:block; margin:2px 0 0; font-size:.76rem; font-weight:400; }
 .details p { margin:5px 0; font-size:.93rem; }
 .details p strong { margin-right:.8em; color:var(--forest); font-size:.87rem; }
 .detailRefs { margin-top:9px; font-size:.85rem; }
@@ -147,7 +158,8 @@ svg .dishMarker .svglabel { pointer-events:bounding-box; cursor:pointer; }
 .nameTable th,.nameTable td { text-align:left; padding:7px 14px; border-bottom:1px solid var(--rule); }
 .nameTable thead { background:#f4f5ef; }
 .nameTable thead th { font-size:.85rem; font-weight:650; }
-.nameTable thead th:last-child { width:15%; }
+.nameTable thead th:nth-child(2) { width:17%; }
+.nameTable thead th:last-child { width:13%; }
 .nameTable .currentName { background:#f0f5ed; }
 .nameTable thead .currentName { color:#244c3a; background:#e4ecdf; }
 .nameTable .regionRow th { background:#f9f8f3; font-size:.82rem; letter-spacing:.07em; color:var(--forest); padding-block:5px; }
@@ -181,6 +193,8 @@ svg .dishMarker .svglabel { pointer-events:bounding-box; cursor:pointer; }
 .entry p { font-size: .88rem; margin: 5px 0 7px; }
 [hidden],#mobileControlsToggle { display: none !important; }
 @media (max-width:850px) {
+  .detailNames { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .nameTable th,.nameTable td { padding-inline:8px; }
   .presetgrid { grid-template-columns: repeat(4,minmax(0,1fr)); }
   .presetgrid :is([data-preset="steaks"],[data-preset="all"],[data-preset="trunk"]) { grid-column: span 2; }
   .sideRow,.crosslayout { grid-template-columns: 1fr; }
@@ -206,7 +220,11 @@ svg .dishMarker .svglabel { pointer-events:bounding-box; cursor:pointer; }
   main,.siteFooter { padding-inline: 8px; }
   main { padding-top: 11px; }
   .footerRow { flex-direction: column; }
-  header { align-items: center; margin-bottom: 10px; }
+  header { column-gap:6px; margin-bottom:10px; }
+  .repoNav { gap:3px; }
+  .repoLink { padding-inline:3px; }
+  .repoLink span { display:none; }
+  .starLink { padding-inline:6px; }
   header p { font-size: .8rem; }
   .atlasLayout { gap: 8px; }
   .panel { border-radius: 11px; }
@@ -218,18 +236,16 @@ svg .dishMarker .svglabel { pointer-events:bounding-box; cursor:pointer; }
   #presetDesc { font-size: .76rem; }
   .nameBar { display:block; margin-top:7px; }
   .nameBar>span { display:block; margin-bottom:3px; }
-  .nameSwitch { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); }
-  .nameSwitch button { grid-column:span 2; }
-  .nameSwitch button:nth-child(n+4) { grid-column:span 3; }
+  .nameSwitch { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
   .nameSwitch button { padding:.26rem .15rem; min-height:36px; font-size:.84rem; }
   .details { padding:12px; }
   .detailNames { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .detailNames>div:last-child { grid-column:1/-1; }
-  .detailNames small { display:block; margin:0; }
   #fineParts>summary,.boneOptions>summary,.settings>summary { padding: 7px 11px; }
   .svgbox { padding: 2px; }
   #side .svglabel { font-size: 18px; }
   #cross .svglabel { font-size: 15px; }
+  #side .englishCut { font-size:15px; }
+  #cross .englishCut { font-size:13px; }
   .crossinfo { padding: 11px; }
   .glossary .head { flex-wrap: wrap; }
   .glossgrid { grid-template-columns: 1fr; padding: 8px; }
@@ -242,6 +258,7 @@ svg .dishMarker .svglabel { pointer-events:bounding-box; cursor:pointer; }
   .nameTable .regionRow,.nameTable .regionRow th { display:block; }
   .nameTable .regionRow th { padding:5px 11px; }
   .nameTable th[scope=row] { grid-column:1; grid-row:1; }
+  .nameTable .englishCell { grid-column:1/-1; grid-row:2; }
   .nameTable .jumpCell { grid-column:2; grid-row:1; justify-self:end; }
   .nameTable td[data-label] { font-size:.86rem; }
   .nameTable td[data-label]::before { display:block; content:attr(data-label); font-size:.75rem; color:var(--muted); }
@@ -255,6 +272,7 @@ svg .dishMarker .svglabel { pointer-events:bounding-box; cursor:pointer; }
   .auditType { display: inline; margin-inline-start: .6em; }
 }
 @media (max-width:350px) {
+  header h1 { font-size:1.48rem; }
   .sideHeaderActions { gap: 2px; }
   .sideHeaderActions button { padding: 5px; }
   .workspace.controls-open .selector { grid-template-columns: 1fr; }

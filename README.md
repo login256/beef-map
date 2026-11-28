@@ -2,7 +2,7 @@
 
 [打开在线图谱](https://login256.github.io/beef-map/)
 
-交互对照牛胴体侧视图、截面与五种部位叫法。[关于图谱与核对依据](https://login256.github.io/beef-map/about.html)
+牛胴体侧视图和截面支持六种标注，包括牛排常用名、牛排部位英文名、通俗部位名、专业肌肉名、中式分割名和潮汕牛肉火锅叫法。名称对照表支持中英文检索。[关于图谱与核对依据](https://login256.github.io/beef-map/about.html)
 
 ## 作者与许可
 

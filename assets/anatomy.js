@@ -9,6 +9,7 @@ const sources = {
   cnTerms: ['GB/T 19480—2025《肉与肉制品术语》§3.2.2', 'https://openstd.samr.gov.cn/bzgk/std/newGbInfo?hcno=E515715BD8B0F7E70917029D9794D476'],
   fineCuts: ['安徽省食品科学技术学会 · T/AHFS 007—2024《牛肉分割操作规范》附录 A', 'https://shenchengkeji.com/uploads/20241204/2024-AHFS-007%E7%89%9B%E8%82%89%E5%88%86%E5%89%B2%E6%93%8D%E4%BD%9C%E8%A7%84%E8%8C%83.pdf'],
   muscles: ['Common Names for Beef Muscles · 部位与肌肉名称', 'https://paffa.org/system/ckeditor_assets/attachments/1146/66020_Beef_Muscle_Common_Names.pdf'],
+  usRetail: ['Beef. It’s What’s For Dinner. · 美国餐饮牛肉分割图', 'https://www.beefitswhatsfordinner.com/food-professionals/foodservice/beef-cuts-chart-for-foodservice'],
   cfiaSpecs: ['加拿大食品检验局 · 批发分割规格 121C、121D、123A', 'https://inspection.canada.ca/en/food-labels/labelling/industry/meat-and-poultry-products/wholesale-meat/beef'],
   uyCuts: ['乌拉圭国家肉类协会 · 中英分割手册', 'https://uruguaymeats.uy/wp-content/uploads/2024/05/Manual-Cortes-de-Carne_-CHING-DIGITAL-2023-12-18-1.pdf'],
   skirtGuide: ['澳洲红肉课堂 · 内裙、外裙与厚裙', 'https://www.aussiebeefandlamb.cn/4/news-and-events/mla2022/'],
