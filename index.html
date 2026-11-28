@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f4f2ec">
+  <meta name="description" content="从牛的侧面和横截面对照牛肉部位，按肋骨、腰椎和分割规格查找眼肉、里脊、牛小排与中式叫法。">
+  <title>牛肉部位图谱</title>
+  <link rel="stylesheet" href="./assets/atlas.css">
+</head>
+<body>
+<main>
+  <header>
+    <div><div class="eyebrow">BEEF ATLAS</div><h1>牛肉部位图谱</h1>
+    <p class="muted">沿肋骨和腰椎对照侧面与截面，找到一块肉在牛身上的位置。</p></div>
+  </header>
+  <div class="atlasLayout">
+    <section class="panel" id="meatPanel" aria-label="牛肉部位与骨骼选择">
+      <div class="head">
+        <div>
+          <h2>牛肉部位选择</h2>
+          <div class="subhead">同时作用于两张图</div>
+        </div>
+        <span class="subhead" id="meatCount"></span>
+      </div>
+      <div class="body">
+        <div class="presetgrid" id="presets" role="group" aria-label="牛肉部位组合"></div>
+        <p class="mini" id="presetDesc"></p>
+        <div class="nameBar">
+          <span id="nameModeLabel">图中标注</span>
+          <div class="nameSwitch" id="nameSwitch" role="group" aria-labelledby="nameModeLabel"></div>
+        </div>
+        <p class="mini" id="hotpotHint" hidden>≈ 表示大致取材位置。没有独立火锅名或无法定位到具体截面的部位，图中沿用通俗部位名。</p>
+      </div>
+      <details id="fineParts">
+        <summary>精细部位选择（多选）</summary>
+        <div class="groups" id="groups"></div>
+      </details>
+      <details id="boneOptions" class="boneOptions">
+        <summary>骨骼显示（两图同步）<span class="subhead" id="boneCount"></span></summary>
+        <div class="group">
+          <p class="mini">骨骼随部位选择显示。手动调整后，重新选择部位组合即可恢复联动。</p>
+          <div class="actions">
+            <button type="button" id="bonesOnly">显示所有骨骼</button>
+            <button type="button" id="hideBones">隐藏骨骼</button>
+          </div>
+          <div id="boneGroups"></div>
+        </div>
+      </details>
+    </section>
+    <div class="panel workspace">
+      <section class="viewSection" id="sidePanel">
+        <div class="head">
+          <div>
+            <h2>侧视图</h2>
+            <div class="subhead">从牛的左侧观察 · 左为头，右为尾</div>
+          </div>
+          <div class="actions sideHeaderActions">
+            <button id="mobileControlsToggle" type="button" aria-expanded="false" aria-controls="depthPanel sliceNav strip sliceExtra">更多控制 <span aria-hidden="true">⌄</span></button>
+            <button id="sideReset">回到默认</button>
+          </div>
+        </div>
+        <div class="sideRow">
+          <div class="sideDrawing">
+            <div class="svgbox">
+              <svg id="side" viewBox="0 0 740 355" role="group" aria-label="牛胴体侧视分层示意图"></svg>
+            </div>
+            <div class="sideDepthHint" id="sideDepthHint"></div>
+          </div>
+          <aside class="depthControls" id="depthPanel">
+            <div class="head">
+              <div>
+                <h2>解剖深度</h2>
+                <div class="subhead">侧视图 · 从内向外叠加</div>
+              </div>
+            </div>
+            <div class="body">
+              <div class="actions">
+                <button id="prevStep">剥去一层</button>
+                <button class="primary" id="nextStep">叠加一层</button>
+                <button id="play">自动播放</button>
+              </div>
+              <p class="depthread" id="stepCount"></p>
+              <input id="stepSlider" type="range" min="0" max="5" value="5" step="1" aria-label="侧视深度：从内到外">
+              <div class="depthticks">
+                <span>最内层</span>
+                <span>最外层</span>
+              </div>
+              <p class="mini" id="stepText"></p>
+              <p class="mini">深度只作用于侧视图。</p>
+            </div>
+            <div class="group xrayOption">
+              <div class="switches">
+                <label><input type="checkbox" id="xray">侧视半透明透视</label>
+              </div>
+            </div>
+          </aside>
+        </div>
+        <div class="selector">
+          <div class="sliceLabel">
+            <label for="sliceSlider" class="subhead">截面位置</label>
+            <strong id="sliceTitle">T8 · 第 8 肋</strong>
+          </div>
+          <div class="actions sliceNav" id="sliceNav">
+            <button id="prevSlice" aria-label="上一个截面">‹</button>
+            <select id="sliceSelect" aria-label="选择截面"></select>
+            <button id="nextSlice" aria-label="下一个截面">›</button>
+          </div>
+          <input id="sliceSlider" type="range" min="1" max="19" value="8" aria-label="移动截面位置" step="1">
+          <div class="strip" id="strip"></div>
+          <div class="actions sliceExtra" id="sliceExtra">
+            <label id="gapWrap"><input type="checkbox" id="gap"> 看相邻肋间隙</label>
+            <small>点击编号、肋骨或滑动截面位置</small>
+          </div>
+        </div>
+      </section>
+      <section class="viewSection crossSection" id="crossPanel">
+        <div class="head">
+          <div>
+            <h2 id="crossHeading">胸段截面 · 沿肋投影</h2>
+            <div class="subhead" id="crossSubtitle"></div>
+          </div>
+          <button id="halfBtn" aria-pressed="false">只看右半</button>
+        </div>
+        <div class="crosslayout">
+          <div class="svgbox">
+            <svg id="cross" viewBox="0 0 480 365" role="group" aria-label="所选位置横截面示意图"></svg>
+          </div>
+          <div class="crossinfo">
+            <h3 id="crossTitle"></h3>
+            <p id="crossDesc" class="muted"></p>
+            <h3 class="structureTitle">此处收录的结构</h3>
+            <div id="crossParts" class="chiplist"></div>
+            <p class="note">点图中部位可选中，点色签可开关图层。</p>
+            <button type="button" id="selectionDetail"></button>
+            <a class="sourceLink" href="https://bovine.unl.edu/cross-sections" target="_blank" rel="noopener noreferrer">对照实物切面（内布拉斯加大学图集）</a>
+          </div>
+        </div>
+        <div class="note" id="crossNote"></div>
+      </section>
+    </div>
+    <details class="panel settings" id="infoPanel">
+      <summary><span>图例与显示设置</span></summary>
+      <div class="body switches">
+        <label><input type="checkbox" id="labels" checked>部位文字标注</label>
+        <label><input type="checkbox" id="outline" checked>身体轮廓</label>
+        <label><input type="checkbox" id="guide" checked>截面位置线</label>
+        <label><input type="checkbox" id="cavity" checked>胸腔／腹腔提示</label>
+        <label><input type="checkbox" id="showRanges">商品分割范围（虚线）</label>
+        <small>可单独勾选胸腹区、后腹区、背肋排和其他牛小排的商品范围。</small>
+        <label><input type="checkbox" id="showDetails" checked>部位详细说明</label>
+      </div>
+      <div id="rangeOptions" class="rangeOptions" hidden></div>
+    </details>
+    <section class="panel details" id="details" aria-label="当前部位详情"></section>
+  </div>
+  <section class="panel glossary" aria-labelledby="compareTitle">
+    <div class="head"><div><h2 id="compareTitle">牛肉名称对照表</h2><div class="subhead">点名称看详情，点位置回到图中。</div></div>
+      <input type="search" class="search" id="search" placeholder="搜菲力、腰大肌、横膈膜、吊龙…" aria-label="搜索部位和别名">
+    </div>
+    <div id="nameTableWrap">
+      <table class="nameTable" id="nameTable" aria-labelledby="compareTitle"></table>
+    </div>
+    <p id="noMatches" class="muted emptySearch" role="status" hidden>没有找到匹配的名称。可以试试另一个中文名或英文名。</p>
+    <details class="lookupGroup" id="termPanel"><summary>组合牛排与地方叫法 <span class="mini" id="termCount"></span></summary><div id="glossgrid" class="glossgrid"></div></details>
+    <details class="lookupGroup" id="landmarkPanel"><summary>骨骼与商品分割范围 <span class="mini" id="landmarkCount"></span></summary><div id="landmarkList" class="glossgrid"></div></details>
+  </section>
+  <footer class="siteFooter">
+    <a id="evidencePanel" href="./about.html">关于图谱与核对依据</a>
+  </footer>
+</main>
+<script src="./assets/anatomy.js"></script>
+<script src="./assets/names.js"></script>
+<script src="./assets/drawings.js"></script>
+<script src="./assets/app.js"></script>
+</body>
+</html>
