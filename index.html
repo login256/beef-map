@@ -165,7 +165,28 @@
       </div>
       <div id="rangeOptions" class="rangeOptions" hidden></div>
     </details>
-    <section class="panel details" id="details" aria-label="当前部位详情"></section>
+    <section class="panel" id="dictionary" aria-labelledby="dictionaryTitle">
+      <div class="dictionaryHead">
+        <h2 id="dictionaryTitle">牛肉部位词典</h2>
+        <button type="button" id="indexToggle" aria-haspopup="dialog" aria-controls="indexDialog">选择词条</button>
+      </div>
+      <div class="dictionaryBody">
+        <div id="indexDock">
+          <nav id="entryIndex" aria-label="词条目录">
+            <input type="search" class="search" id="indexSearch" placeholder="搜索部位或别名" aria-label="搜索词条目录中的部位或别名">
+            <div id="indexList"></div>
+          </nav>
+        </div>
+        <article class="details" id="details" aria-label="当前部位详情"></article>
+      </div>
+      <dialog id="indexDialog" aria-labelledby="indexDialogTitle">
+        <div class="indexDialogHead">
+          <h2 id="indexDialogTitle">选择词条</h2>
+          <button type="button" id="indexClose" autofocus>关闭</button>
+        </div>
+        <div id="sheetIndexDock"></div>
+      </dialog>
+    </section>
   </div>
   <section class="panel glossary" aria-labelledby="compareTitle">
     <div class="directoryHead">

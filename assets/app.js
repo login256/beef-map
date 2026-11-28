@@ -7,7 +7,7 @@ function fresh() {
     visible:new Set([...defaultPreset.boneIds,...ranges,...defaultPreset.ids]),manualBones:new Set()};
 }
 let state=fresh(), timer=null, mobileControlsOpen=false;
-let tableView='quick';
+let tableView='quick', reading=null;
 const switches=['xray','labels','outline','guide','cavity','showRanges','showDetails'];
 const narrowLayout=window.matchMedia('(max-width:850px)');
 const sourceLabels={
@@ -105,35 +105,30 @@ function publicNameFacts(id) {
 function detailHash(id,entry) {
   return entry ? '#term-'+encodeURIComponent(entry.name) : '#part-'+id;
 }
-function selectTerm(entry) {
-  state.focus=entry.ids[0]; state.term=entry; state.regionalLabel='';
-  render(); showCurrentDetails();
-}
-function termDetail(entry) {
+function termDetail(entry,headingId) {
   const targetMode=entry.kind==='潮汕火锅' && state.nameMode==='hotpot'?'place':state.nameMode;
   const targets=entry.ids.map(id=>`<button type="button" data-profile="${id}">${dot(id)}${esc(choiceName(id,targetMode))}</button>`).join('');
   const sources=entry.refs.length ? entry.refs : [...new Set(entry.ids.flatMap(partSources))];
   const aliases=entry.aliases?.length ? `<p class="detailSubtitle">${esc(entry.aliases.join(' · '))}</p>` : '';
   return `<div class="detailMast"><p class="detailKind">${esc(entry.kind)}</p>
       <button type="button" class="mapJump" data-term="${terms.indexOf(entry)}">${esc(entry.button)}</button></div>
-    <h2 id="detailName" tabindex="-1">${esc(entry.name)}</h2>${aliases}
+    <h2 id="${headingId}" class="profileTitle" tabindex="-1">${esc(entry.name)}</h2>${aliases}
     <p class="detailLead">${esc(entry.desc)}</p>
     <div class="linkedParts"><h3>相关部位</h3>${targets}</div>
     <details class="termSources"><summary>参考资料</summary><div class="refLinks">${refs(sources)}</div></details>`;
 }
 function drawDetails() {
-  const panel=$('details'), p=P[state.focus], entry=state.term;
-  const hash=detailHash(p.id,entry);
-  if(panel.dataset.identity && /^#(?:part|term)-/.test(location.hash) && location.hash!==hash)
-    history.replaceState(null,'',hash);
-  panel.hidden=!state.showDetails;
-  const identity=JSON.stringify([p.id,state.nameMode,entry?.name]);
+  const {id,entry}=reading || {id:state.focus,entry:state.term};
+  const panel=$('details'), p=P[id];
+  $('dictionary').hidden=panel.hidden=!state.showDetails;
+  const identity=JSON.stringify([id,state.nameMode,entry?.name]);
   if(panel.hidden || panel.dataset.identity===identity) return;
   panel.dataset.identity=identity;
-  if(entry) {
-    panel.innerHTML=termDetail(entry);
-    return;
-  }
+  markIndexEntry(detailHash(id,entry));
+  panel.innerHTML=profileHTML(p,entry,'detailName');
+}
+function profileHTML(p,entry,headingId) {
+  if(entry) return termDetail(entry,headingId);
   const c=cutNames[p.id], profile=cutProfiles[p.id];
   const region=regions.find(r=>r.ids.includes(p.id))?.name || p.scope;
   const title=state.nameMode==='hotpot'?choiceName(p.id,'hotpot'):partName(p.id,state.nameMode);
@@ -146,10 +141,10 @@ function drawDetails() {
   const position=c ? `<details class="positionNote"><summary>图中位置与范围</summary>
     <p>${esc(p.desc)}</p><p class="mapRange">图示范围 · ${esc(sectionRange(p.id))}</p></details>` :
     `<span class="mapRange">图示范围 · ${esc(sectionRange(p.id))}</span>`;
-  panel.innerHTML=`<div class="detailMast"><p class="detailKind">部位图鉴 <span aria-hidden="true">/</span> ${esc(region)}</p>
+  return `<div class="detailMast"><p class="detailKind">部位图鉴 <span aria-hidden="true">/</span> ${esc(region)}</p>
       <button type="button" class="mapJump" data-jump="${p.id}">${mapJumpText(p.id)}</button></div>
     <div class="detailLayout${termsSection?' hasTerms':''}"><div class="detailStory">
-      <h2 id="detailName" tabindex="-1"${englishTitle?' lang="en"':''}>${dot(p.id)}${headline}</h2>
+      <h2 id="${headingId}" class="profileTitle" tabindex="-1"${englishTitle?' lang="en"':''}>${dot(p.id)}${headline}</h2>
       <p class="detailSubtitle">${subtitle}${p.id==='fat'?' <small>英文释义</small>':''}</p>
       <p class="detailLead">${esc(profile?.intro || p.desc)}</p>${c?publicNameFacts(p.id):''}
     </div>${termsSection}</div>
@@ -244,17 +239,12 @@ function togglePart(id,enabled) {
   state.focus=id; state.regionalLabel=''; state.term=null;
   render();
 }
-function focusPart(id,openDetails=false) {
+function focusPart(id) {
   state.focus=id; state.regionalLabel=''; state.term=null;
   render();
-  if(openDetails) showCurrentDetails();
 }
 function showCurrentDetails() {
-  state.showDetails=true;
-  $('showDetails').checked=true;
-  drawDetails();
-  $('detailName').focus({preventScroll:true});
-  $('details').scrollIntoView({block:'start'});
+  readEntry(state.focus,state.term,{record:true,arrive:true});
 }
 function locate(ids,n,gap=false,region='',entry=null) {
   stopPlay();
@@ -270,6 +260,7 @@ function locate(ids,n,gap=false,region='',entry=null) {
   render();
   const target=n===null?$('sidePanel'):$('crossPanel');
   target.scrollIntoView({block:'start'});
+  $('returnToLookup')?.focus({preventScroll:true});
 }
 function locatePart(id) {
   const p=P[id];
@@ -303,6 +294,93 @@ const terms=[
 ];
 const searchKey=value=>value.normalize('NFKC').toLowerCase().replace(/橫/g,'横').replace(/隔膜/g,'膈膜').replace(/[\s,，./／·‐‑–—()-]/g,'');
 const columnNames={steak:'常用中文名',english:'英文主名',place:'通俗部位',muscle:'主要肌肉',cut:'中式分割',hotpot:'潮汕火锅'};
+// Keep dictionary navigation independent of the layers and slice selected on the map.
+const dictionaryGroups=[
+  ...regions.map(r=>({name:r.name,items:r.ids.map(partIndexItem)})),
+  {name:'菜单与肉铺叫法',items:terms.filter(t=>t.kind!=='潮汕火锅').map(termIndexItem)},
+  {name:'潮汕牛肉火锅叫法',items:terms.filter(t=>t.kind==='潮汕火锅').map(termIndexItem)},
+  {name:'骨骼与分割范围',items:[...bones,...ranges].map(partIndexItem)}
+];
+function termIndexItem(entry) {
+  return {name:entry.name,entry,keys:[...entry.aliases,...(entry.keywords || []),entry.kind]};
+}
+function partIndexItem(id) {
+  const c=cutNames[id], p=P[id];
+  const keys=c ? [...nameKeys.map(k=>comparisonName(id,k)),...c.aliases,...cutProfiles[id].terms.map(([name])=>name),p.cn,p.en] : [p.en];
+  return {id,name:c?.steak || p.cn,keys};
+}
+function renderIndex() {
+  const query=searchKey($('indexSearch').value.trim());
+  const groups=dictionaryGroups.map(group=>{
+    const groupMatch=query && searchKey(group.name).includes(query);
+    const links=group.items.map(({id,entry,name,keys})=>{
+      const alias=query && !searchKey(name).includes(query) && keys.find(key=>searchKey(key).includes(query));
+      if(query && !groupMatch && !alias && !searchKey(name).includes(query)) return '';
+      const data=entry ? `data-read-term="${terms.indexOf(entry)}"` : `data-profile="${id}"`;
+      const hint=alias ? `<span class="indexSecondary">${esc(alias)}</span>` : '';
+      return `<a class="indexLink" href="${detailHash(id,entry)}" ${data}>${esc(name)}${hint}</a>`;
+    }).join('');
+    return links ? `<div class="indexGroup"><h3>${esc(group.name)}</h3>${links}</div>` : '';
+  }).join('');
+  const list=$('indexList');
+  list.innerHTML=groups || '<p class="indexEmpty" role="status">没有找到词条，试试其他中英文名称。</p>';
+  list.scrollTop=0;
+  const {id,entry}=reading || {id:state.focus,entry:state.term};
+  markIndexEntry(detailHash(id,entry),false);
+}
+function markIndexEntry(hash,reveal=true) {
+  const list=$('indexList');
+  const old=list.querySelector('[aria-current]');
+  const next=list.querySelector(`a[href="${CSS.escape(hash)}"]`);
+  if(old!==next) old?.removeAttribute('aria-current');
+  if(!next) return;
+  next.setAttribute('aria-current','page');
+  if(!reveal || !list.clientHeight) return;
+  const box=next.getBoundingClientRect(), bounds=list.getBoundingClientRect();
+  if(box.top<bounds.top) list.scrollTop+=box.top-bounds.top;
+  else if(box.bottom>bounds.bottom) list.scrollTop+=box.bottom-bounds.bottom;
+}
+function readEntry(id,entry,{record=false,arrive=false,focus=false}={}) {
+  const hash=detailHash(id,entry);
+  if(record && location.hash!==hash) history.pushState(null,'',hash);
+  reading={id,entry};
+  state.showDetails=true;
+  $('showDetails').checked=true;
+  drawDetails();
+  const title=$('detailName');
+  if(focus || arrive) title.focus({preventScroll:true});
+  const top=title.getBoundingClientRect().top;
+  const header=$('dictionary').querySelector('.dictionaryHead');
+  if(arrive || (focus && (top<header.offsetHeight || top>innerHeight-55))) {
+    $('dictionary').scrollIntoView({block:'start',behavior:'instant'});
+  }
+}
+const indexMedia=window.matchMedia('(max-width:760px)');
+function dockIndex() {
+  const dialog=$('indexDialog');
+  if(!indexMedia.matches && dialog.open) dialog.close();
+  $(indexMedia.matches?'sheetIndexDock':'indexDock').append($('entryIndex'));
+}
+dockIndex();
+indexMedia.addEventListener('change',dockIndex);
+$('indexSearch').addEventListener('input',renderIndex);
+$('indexToggle').onclick=()=>{
+  $('indexDialog').showModal();
+  const current=$('indexList').querySelector('[aria-current]');
+  if(current) markIndexEntry(current.getAttribute('href'));
+};
+$('indexClose').onclick=()=>$('indexDialog').close();
+$('indexDialog').addEventListener('keydown',e=>{
+  if(e.key==='Escape' && !e.isComposing) {
+    e.preventDefault();
+    e.currentTarget.close();
+  }
+});
+$('indexDialog').onclick=e=>{
+  if(e.target!==e.currentTarget) return;
+  const rect=e.currentTarget.getBoundingClientRect();
+  if(e.clientY<rect.top || e.clientY>rect.bottom || e.clientX<rect.left || e.clientX>rect.right) e.currentTarget.close();
+};
 function nameCell(id,key,query) {
   const name=comparisonName(id,key);
   if(key==='english') {
@@ -327,7 +405,7 @@ function comparisonRow(id,columns,query) {
     const classes=[key===state.nameMode?'currentName':'',key+'Cell'].filter(Boolean).join(' ');
     if(key==='steak') {
       const alias=query && !searchKey(item.steak).includes(query) && item.aliases.find(value=>/[\u3400-\u9fff]/.test(value) && searchKey(value).includes(query));
-      return `<th scope="row" class="${classes}"><a class="partLink" href="#part-${id}" data-profile="${id}" aria-label="查看${esc(item.steak)}详情">${dot(id)}${esc(item.steak)}</a>${alias?`<small>${esc(alias)}</small>`:''}</th>`;
+      return `<th scope="row" class="${classes}"><a class="partLink" aria-expanded="false" href="#part-${id}" data-profile="${id}" aria-label="查看${esc(item.steak)}详情">${dot(id)}${esc(item.steak)}</a>${alias?`<small>${esc(alias)}</small>`:''}</th>`;
     }
     return `<td data-label="${columnNames[key]}" class="${classes}">${nameCell(id,key,query)}</td>`;
   }).join('');
@@ -335,11 +413,105 @@ function comparisonRow(id,columns,query) {
 }
 function termCard(entry) {
   const i=terms.indexOf(entry);
-  return `<article class="entry"><h3><a class="entryName" href="${detailHash(null,entry)}" data-read-term="${i}">${esc(entry.name)}</a></h3>
+  return `<article class="entry"><h3><a class="entryName" aria-expanded="false" href="${detailHash(null,entry)}" data-read-term="${i}">${esc(entry.name)}</a></h3>
     ${entry.aliases.length?`<span class="entryAlias">${esc(entry.aliases.join(' · '))}</span>`:''}
     <p>${esc(entry.desc)}</p><button type="button" class="mapText" data-term="${i}">${esc(entry.button)}</button></article>`;
 }
+let preview=null, mapReturn=null;
+
+function restorePosition(element,top) {
+  if(element.isConnected) window.scrollBy({top:element.getBoundingClientRect().top-top,behavior:'instant'});
+}
+function clearMapReturn() {
+  $('returnToLookup')?.remove();
+  mapReturn=null;
+}
+function rememberMapReturn(trigger,n) {
+  clearMapReturn();
+  const fromDictionary=trigger.closest('#dictionary');
+  if(!fromDictionary && !trigger.closest('.glossary')) return;
+  mapReturn={trigger,top:trigger.getBoundingClientRect().top,
+    article:fromDictionary ? (reading || {id:state.focus,entry:state.term}) : null};
+  const button=document.createElement('button');
+  button.type='button';
+  button.id='returnToLookup';
+  button.textContent=fromDictionary?'返回词条':'返回对照表';
+  button.onclick=()=>{
+    const {trigger,top,article}=mapReturn;
+    clearMapReturn();
+    if(article) readEntry(article.id,article.entry);
+    const target=trigger.isConnected ? trigger : $('details').querySelector('.mapJump');
+    target.focus({preventScroll:true});
+    restorePosition(target,top);
+  };
+  $(n===null?'sidePanel':'crossPanel').prepend(button);
+}
+function closePreview(restore=false) {
+  if(!preview) return;
+  const {wrapper,host,opener,top}=preview;
+  if(mapReturn && wrapper.contains(mapReturn.trigger)) clearMapReturn();
+  preview=null;
+  wrapper.remove();
+  host.classList.remove('reading');
+  opener.setAttribute('aria-expanded','false');
+  opener.removeAttribute('aria-controls');
+  if(restore) {
+    opener.focus({preventScroll:true});
+    restorePosition(host,top);
+  }
+}
+function renderPreview(focus=false) {
+  const {panel,trail}=preview;
+  const {id,entry}=trail[trail.length-1];
+  const previous=trail[trail.length-2];
+  const back=previous ? `<button type="button" class="inlineBack">← 返回${esc(previous.entry?.name || partName(previous.id,state.nameMode))}</button>` : '';
+  if(mapReturn && panel.contains(mapReturn.trigger)) clearMapReturn();
+  panel.innerHTML=profileHTML(P[id],entry,'inlineDetailName');
+  const mast=panel.querySelector('.detailMast');
+  const actions=document.createElement('div');
+  actions.className='readerActions';
+  actions.append(mast.querySelector('.mapJump'));
+  actions.insertAdjacentHTML('beforeend','<button type="button" class="inlineClose" aria-label="收起词条">收起</button>');
+  mast.append(actions);
+  if(back) panel.insertAdjacentHTML('afterbegin',back);
+  panel.insertAdjacentHTML('beforeend',`<a class="shareProfile" href="${detailHash(id,entry)}" target="_blank" rel="noopener" title="在新标签页打开词条">词条链接 ↗</a>`);
+  const source=panel.querySelector('.sourceCredit');
+  if(source) { source.target='_blank'; source.rel='noopener'; }
+  if(focus) $('inlineDetailName').focus({preventScroll:true});
+}
+function openPreview(host,id,entry) {
+  if(host===preview?.host) { closePreview(true); return; }
+  const top=host.getBoundingClientRect().top;
+  closePreview();
+  const opener=host.querySelector('.partLink,.entryName');
+  const panel=document.createElement('section');
+  panel.id='inlineDetails'; panel.className='details inlineReader';
+  panel.setAttribute('aria-labelledby','inlineDetailName');
+  let wrapper=panel;
+  if(host.matches('tr')) {
+    wrapper=document.createElement('tr');
+    wrapper.className='inlineRow';
+    const cell=wrapper.insertCell();
+    cell.colSpan=host.cells.length;
+    cell.append(panel);
+    host.after(wrapper);
+  } else {
+    host.append(panel);
+  }
+  preview={host,opener,wrapper,panel,top,trail:[{id,entry}]};
+  opener.setAttribute('aria-expanded','true');
+  opener.setAttribute('aria-controls',panel.id);
+  host.classList.add('reading');
+  opener.focus({preventScroll:true});
+  renderPreview();
+  restorePosition(host,top);
+  const hiddenTop=panel.getBoundingClientRect().top-window.innerHeight;
+  if(hiddenTop>-48) window.scrollBy({top:hiddenTop+Math.min(125,window.innerHeight/4),behavior:'instant'});
+}
+
 function glossary(searchChanged=false) {
+  closePreview();
+  clearMapReturn();
   const query=searchKey($('search').value.trim());
   const matches=values=>values.some(value=>searchKey(value).includes(query));
   const namesOf=t=>[t.name,...t.aliases,...(t.keywords || [])];
@@ -372,7 +544,7 @@ function glossary(searchChanged=false) {
     $(counter).textContent=entries.length;
     if(searchChanged) $(panel).open=!!query && entries.some(t=>matches(namesOf(t)) || !count);
   }
-  $('landmarkList').innerHTML=landmarks.map(p=>`<article class="entry"><h3><button type="button" class="entryName" data-profile="${p.id}">${dot(p.id)}${esc(p.cn)}</button></h3>
+  $('landmarkList').innerHTML=landmarks.map(p=>`<article class="entry"><h3><button type="button" class="entryName" aria-expanded="false" data-profile="${p.id}">${dot(p.id)}${esc(p.cn)}</button></h3>
     <p>${esc(p.desc)}</p><button type="button" class="mapText" data-jump="${p.id}">${mapJumpText(p.id)}</button></article>`).join('');
   $('landmarkPanel').hidden=!landmarks.length;
   $('landmarkCount').textContent=landmarks.length;
@@ -434,6 +606,12 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('click',e=>{
   if(e.target.closest('.tableVariants')) return;
+  if(e.target.closest('.inlineClose')) { closePreview(true); return; }
+  if(e.target.closest('.inlineBack')) {
+    preview.trail.pop();
+    renderPreview(true);
+    return;
+  }
   const element=e.target.closest('[data-read-term],[data-preset],[data-mode],[data-cross-toggle],[data-n],[data-slice],[data-p],[data-part],[data-jump],[data-profile],[data-term],[data-dish]');
   if(!element) return;
   const d=element.dataset;
@@ -449,14 +627,27 @@ document.addEventListener('click',e=>{
     return;
   }
   if(d.n||d.slice) return selectSlice(Number(d.n||d.slice),false);
-  if(d.jump) return locatePart(d.jump);
+  if(d.jump) { rememberMapReturn(element,P[d.jump].jump); return locatePart(d.jump); }
   if(d.profile || d.readTerm!==undefined) {
     if(element.matches('a') && (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button!==0)) return;
     e.preventDefault();
     const entry=d.readTerm===undefined ? null : terms[Number(d.readTerm)];
-    const hash=detailHash(d.profile,entry);
-    if(location.hash!==hash) history.pushState(null,'',hash);
-    return entry ? selectTerm(entry) : focusPart(d.profile,true);
+    const id=d.profile || entry.ids[0];
+    if(element.closest('#inlineDetails')) {
+      const current=preview.trail[preview.trail.length-1];
+      if(current.id!==id || current.entry!==entry) {
+        preview.trail.push({id,entry});
+        renderPreview(true);
+      }
+      return;
+    }
+    const host=element.closest('.glossary tr[data-profile],.glossary .entry');
+    if(host) {openPreview(host,id,entry);return;}
+    const fromIndex=element.classList.contains('indexLink');
+    const sheetOpen=$('indexDialog').open;
+    if(sheetOpen) $('indexDialog').close();
+    readEntry(id,entry,{record:true,focus:sheetOpen || !fromIndex});
+    return;
   }
   if(d.dish) {
     const dish=hotpotDishes.find(item=>item.name===d.dish);
@@ -464,10 +655,13 @@ document.addEventListener('click',e=>{
     render(); showCurrentDetails();
     return;
   }
-  if(d.term!==undefined) {const t=terms[Number(d.term)];return locate(t.ids,t.n,false,t.region,t);}
+  if(d.term!==undefined) {const t=terms[Number(d.term)];rememberMapReturn(element,t.n);return locate(t.ids,t.n,false,t.region,t);}
   focusPart(d.p||d.part);
 });
 document.addEventListener('keydown',e=>{
+  if(e.key==='Escape' && preview && (preview.panel.contains(e.target) || preview.opener===e.target)) {
+    e.preventDefault(); closePreview(true); return;
+  }
   if((e.key==='Enter'||e.key===' ')&&e.target.matches('svg [tabindex]')){
     e.preventDefault();
     const svg=e.target.ownerSVGElement, data=e.target.dataset;
@@ -482,14 +676,15 @@ if(narrowLayout.addEventListener) narrowLayout.addEventListener('change',compare
 else narrowLayout.addListener(compareLayout);
 function readDetailHash() {
   const hash=location.hash;
-  if(hash.startsWith('#part-')) {
-    const id=hash.slice(6);
-    if(Object.hasOwn(P,id)) focusPart(id,true);
-  } else if(hash.startsWith('#term-')) {
-    const entry=terms.find(t=>detailHash(null,t)===hash);
-    if(entry) selectTerm(entry);
+  const entry=terms.find(t=>detailHash(null,t)===hash);
+  const id=entry ? entry.ids[0] : hash.startsWith('#part-') ? hash.slice(6) : '';
+  if(id && Object.hasOwn(P,id)) {
+    readEntry(id,entry || null,{arrive:true});
+  } else {
+    reading=null;
+    drawDetails();
   }
 }
 window.addEventListener('hashchange',readDetailHash);
-updateNames(); render(); compareLayout();
+renderIndex(); updateNames(); render(); compareLayout();
 readDetailHash();

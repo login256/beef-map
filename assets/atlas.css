@@ -136,6 +136,39 @@ svg .dishMarker .svglabel { pointer-events:bounding-box; cursor:pointer; }
 .rangeOptions { padding: 0 16px 10px; display: flex; gap: 6px 14px; flex-wrap: wrap; }
 .rangeOptions label { display: flex; gap: 4px; align-items: center; font-size: .85rem; }
 .details { padding:clamp(16px,2.6vw,34px); scroll-margin-block-start:12px; }
+#dictionary { --index-height:clamp(26rem,59vh,37rem); scroll-margin-block-start:10px; }
+.dictionaryHead,.indexDialogHead { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.dictionaryHead { padding:14px clamp(16px,2vw,28px); border-bottom:1px solid var(--rule); }
+.dictionaryHead h2 { font-size:clamp(1.24rem,2vw,1.55rem); }
+.dictionaryBody { display:grid; grid-template-columns:clamp(13.5rem,22%,17.25rem) minmax(0,1fr); }
+#indexDock { min-width:0; background:#f6f7f1; border-right:1px solid var(--rule); }
+#entryIndex { display:flex; flex-direction:column; min-height:0; min-width:0; }
+#indexDock #entryIndex { height:var(--index-height); }
+#indexSearch { flex:none; width:calc(100% - 24px); margin:12px 12px 8px; }
+#indexList { min-height:0; overflow-y:auto; overscroll-behavior-y:contain; scrollbar-width:thin; padding:0 8px 12px; }
+.indexGroup { margin:0; }
+.indexGroup h3 { margin:10px 6px 3px; font-size:.79rem; font-weight:650; color:var(--muted); }
+.indexLink { display:block; padding:7px 9px; min-height:36px; border-radius:5px; border-left:3px solid transparent;
+  color:var(--ink); font-size:.92rem; line-height:1.45; text-decoration:none; overflow-wrap:anywhere; }
+.indexLink:hover { background:#eaf0e5; }
+.indexLink[aria-current=page] { background:#dfe9db; color:#214c38; border-left-color:var(--forest); font-weight:650; }
+.indexLink:focus-visible { outline-offset:-2px; }
+.indexSecondary { display:block; color:var(--muted); font-weight:400; font-size:.79rem; }
+.indexEmpty { padding:12px 6px; color:var(--muted); font-size:.88rem; }
+#details { min-height:var(--index-height); min-width:0; }
+#indexToggle { display:none; }
+#indexDialog { position:fixed; inset:auto 0 0; width:min(100%,47.5rem); max-width:100%; height:min(78vh,40rem); height:min(78dvh,40rem);
+  max-height:100%; margin:0 auto; padding:0 0 env(safe-area-inset-bottom); box-sizing:border-box; overflow:hidden;
+  border:1px solid var(--rule); border-bottom:0; border-radius:16px 16px 0 0; background:var(--paper); color:var(--ink); }
+#indexDialog[open] { display:flex; flex-direction:column; }
+#indexDialog::backdrop { background:rgb(31 44 36 / .4); }
+.indexDialogHead { flex:none; padding:8px 12px 8px 16px; border-bottom:1px solid var(--rule); }
+.indexDialogHead h2 { font-size:1.1rem; }
+#indexClose { min-height:42px; padding-inline:12px; color:var(--forest); }
+#sheetIndexDock,#sheetIndexDock #entryIndex { display:flex; flex:1; flex-direction:column; min-height:0; }
+#sheetIndexDock .indexLink { min-height:44px; padding-block:10px; }
+#sheetIndexDock #indexSearch { font-size:1rem; min-height:42px; }
+html:has(#indexDialog[open]) { overflow:hidden; }
 .detailMast,.detailFoot,.directoryHead,.directoryBar { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .detailKind { font-size:.87rem; font-weight:650; color:var(--forest); }
 .detailKind span { padding-inline:.35em; color:#85918a; font-weight:400; }
@@ -143,14 +176,14 @@ svg .dishMarker .svglabel { pointer-events:bounding-box; cursor:pointer; }
 .detailLayout { margin-top:9px; }
 .detailLayout.hasTerms { display:grid; grid-template-columns:minmax(0,1.22fr) minmax(0,1fr); gap:clamp(24px,4vw,60px); }
 .detailStory,.otherNames { min-width:0; }
-#detailName { display:flex; align-items:baseline; gap:9px; margin:4px 0 0; font-size:clamp(1.5rem,2.7vw,2.1rem); line-height:1.24; letter-spacing:-.035em; }
-#detailName { width:fit-content; max-width:100%; }
-#detailName:focus:not(:focus-visible) { outline:none; }
+.profileTitle { display:flex; align-items:baseline; gap:9px; margin:4px 0 0; font-size:clamp(1.5rem,2.7vw,2.1rem); line-height:1.24; letter-spacing:-.035em; }
+.profileTitle { width:fit-content; max-width:100%; }
+.profileTitle:focus:not(:focus-visible) { outline:none; }
 @supports selector(:has(*)) {
-  #detailName:focus-visible { outline:none; }
-  .details:has(#detailName:focus-visible) { border-color:#789787; }
+  .profileTitle:focus-visible { outline:none; }
+  .details:has(.profileTitle:focus-visible) { border-color:#789787; }
 }
-#detailName .dot { align-self:center; width:.83rem; height:.83rem; flex-basis:.83rem; }
+.profileTitle .dot { align-self:center; width:.83rem; height:.83rem; flex-basis:.83rem; }
 .detailSubtitle { margin:4px 0 0; color:var(--forest); font-size:1.08rem; font-weight:500; }
 .detailSubtitle [lang=en] { font-family:Georgia,serif; font-size:1.17em; }
 .detailSubtitle small { margin-left:.3em; font-weight:400; color:var(--muted); }
@@ -162,6 +195,20 @@ svg .dishMarker .svglabel { pointer-events:bounding-box; cursor:pointer; }
 .dishScope { color:var(--muted); font-size:.85rem; }
 .otherNames { border-left:1px solid var(--rule); padding-left:clamp(20px,3vw,42px); }
 .otherNames h3,.linkedParts h3 { color:var(--forest); font-size:.95rem; }
+@media (min-width:761px) and (max-width:1120px) {
+  #details .detailLayout.hasTerms { display:block; }
+  #details .otherNames { margin-top:16px; border:0; border-top:1px solid var(--rule); padding:12px 0 0; }
+}
+@media (max-width:760px) {
+  #dictionary { overflow:clip; }
+  .dictionaryBody { display:block; }
+  .dictionaryHead { position:sticky; top:0; z-index:2; padding:8px 12px 8px 16px; background:var(--paper); }
+  #indexDock { display:none; }
+  #indexToggle { display:block; min-height:42px; color:var(--forest); font-size:.91rem; }
+  #details { min-height:clamp(21rem,55vh,32rem); padding:16px; }
+  #details .detailLayout.hasTerms { display:block; }
+  #details .otherNames { margin-top:16px; padding:13px 0 0; border:0; border-top:1px solid var(--rule); }
+}
 .englishTerms { margin:7px 0 0; }
 .englishTerms>div { display:grid; grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr); gap:14px; align-items:baseline; padding:7px 0; border-bottom:1px solid #e6e9df; }
 .englishTerms>div:last-child { border:0; }
@@ -227,7 +274,7 @@ svg .dishMarker .svglabel { pointer-events:bounding-box; cursor:pointer; }
 .entry .entryName { font-size:.98rem; text-decoration:none; }
 .entry .entryName:hover { text-decoration:underline; }
 .entryAlias { display:block; color:var(--muted); font-size:.85rem; }
-.entry p { margin:4px 0 6px; font-size:.92rem; line-height:1.65; }
+.entry>p { margin:4px 0 6px; font-size:.92rem; line-height:1.65; }
 .aboutPage,.aboutPage + .siteFooter { max-width: 1080px; }
 .conventions { padding: 14px 16px 16px; margin-bottom: 12px; }
 .conventions p { margin-top: 8px; line-height: 1.7; }
@@ -340,4 +387,30 @@ svg .dishMarker .svglabel { pointer-events:bounding-box; cursor:pointer; }
   .sideHeaderActions button { padding: 5px; }
   .workspace.controls-open .selector { grid-template-columns: 1fr; }
   .workspace.controls-open .sliceNav { justify-content: flex-start; }
+}
+
+/* Dictionary entries open next to their trigger, including in the mobile table. */
+.nameTable .inlineRow>td { padding:0; border:0; }
+.nameTable tr.reading>*,.entry.reading>h3 .entryName { background:#eaf1e7; }
+.nameTable tr.reading .partLink,.entry.reading>h3 .entryName { color:#245640; }
+.glossary :is(.partLink,.entryName)[aria-expanded]::after {
+  content:""; width:.34em; height:.34em; flex:none; margin-inline:2px;
+  border:solid #738675; border-width:0 1.5px 1.5px 0; transform:rotate(45deg) translateY(-2px);
+}
+.glossary :is(.partLink,.entryName)[aria-expanded=true]::after { transform:rotate(225deg) translateY(-1px); }
+.inlineReader { text-align:left; background:#f6f8f1; border-left:3px solid #80a38b; padding:clamp(14px,2vw,26px); }
+.inlineReader .profileTitle { font-size:clamp(1.25rem,2.25vw,1.75rem); }
+.inlineReader .detailMast { flex-wrap:wrap; gap:6px 12px; }
+.readerActions { display:flex; align-items:center; gap:8px; margin-left:auto; }
+.inlineClose,.inlineBack { color:var(--forest); font-size:.85rem; }
+.inlineBack { margin-bottom:8px; }
+.shareProfile { display:inline-block; margin-top:8px; font-size:.82rem; color:var(--muted); }
+.entry .inlineReader { margin-top:10px; }
+.entry .inlineReader .detailLayout { display:block; }
+.entry .inlineReader .otherNames { border:0; border-top:1px solid var(--rule); margin-top:14px; padding:12px 0 0; }
+#returnToLookup { display:block; margin:8px 12px; font-size:.87rem; color:var(--forest); }
+@media (max-width:640px) {
+  .nameTable tr.inlineRow,.nameTable tr.inlineRow>td { display:block; }
+  .inlineReader { padding:12px; }
+  .readerActions { gap:5px; }
 }
