@@ -9,9 +9,10 @@ const line = (d,stroke,width=1,attrs='') => path(d,'none',stroke,width,attrs);
 const ellipse = (cx,cy,rx,ry,fill,stroke) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${fill}" stroke="${stroke}" stroke-width="1.3"/>`;
 const txt = (x,y,t,size=13,cls='hint',anchor='middle') =>
   `<text x="${x}" y="${y}" font-size="${size}" text-anchor="${anchor}" class="${cls}">${esc(t)}</text>`;
-// Use familiar short labels on the drawing. The focus target and the table keep the full cut name.
+// Fit the illustrated cut to its label space while keeping the full name on the focus target.
 function diagramName(id, section=0) {
-  const name=partName(id,state.nameMode,section);
+  const name=illustratedName(id,state.nameMode,section);
+  if(id==='skirt' && state.nameMode==='steak') return '外裙';
   if(state.nameMode!=='english') return name;
   if(id==='fat') return 'Chest Fat';
   if(name==='New York Strip') return 'NY Strip';
@@ -25,7 +26,7 @@ function cutText(id,x,y,label,size=13,anchor='middle') {
   return `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="${size}" lang="en" class="svglabel englishCut">${content}</text>`;
 }
 const boneLine = (d,width) => line(d,boneEdge,width)+line(d,boneFill,width-2.5);
-function group(id,shape,view,outer=false,label=partName(id,state.nameMode,view==='cross'?state.n:0)) {
+function group(id,shape,view,outer=false,label=illustratedName(id,state.nameMode,view==='cross'?state.n:0)) {
   if (!state.visible.has(id) || (ranges.includes(id) && !state.showRanges)) return '';
   if (view==='side' && depthFor[id]>state.step) return '';
   const opacity = view==='side' && outer && state.xray ? 0.36 : 1;
@@ -302,7 +303,7 @@ function drawCross() {
     const d=`M${pos-size*.87} ${y-size*.4} Q${pos-size*.8} ${y-size} ${pos+size*.36} ${y-size*.87} Q${pos+size*1.38} ${y-size*.73} ${pos+size*1.19} ${y+size*.2} Q${pos+size*.92} ${y+size} ${pos} ${y+size*.85} Q${pos-size*1.02} ${y+size*.63} ${pos-size*.87} ${y-size*.4}Z`;
     add('tender',tissue('tender',d));
     if(thor && state.labels) {
-      labels.push(line(`M${cx+pos+5} ${y+3} l18 46 h6`,'#648573',1,'class="guide"'),cutText('tender',cx+pos+32,y+53,name('tender')+(state.nameMode==='english'?' tip':'细端'),12,'start'));
+      labels.push(line(`M${cx+pos+5} ${y+3} l18 46 h6`,'#648573',1,'class="guide"'),cutText('tender',cx+pos+32,y+53,state.nameMode==='english'?name('tender'):name('tender')+'细端',12,'start'));
     } else annotate('tender',pos,y+4,12);
   }
   add('hanger',tissue('hanger','M8 145 Q14 135 24 137 L31 146 Q25 162 14 169 L9 160Z'));
@@ -310,7 +311,8 @@ function drawCross() {
   const skirtCenter=.86-(Math.min(12,Math.max(6,q))-6)*.061;
   add('skirt',tissue('skirt',wall.band(skirtCenter-.075,skirtCenter+.065,-18,-9)));
   const skirtLabel=wall.offset(skirtCenter,-17);
-  annotate('skirt',skirtLabel[0]-9,skirtLabel[1]-1,12);
+  const skirtAnchor=state.nameMode==='steak' && seen('short') ? 'end' : 'middle';
+  annotate('skirt',skirtLabel[0]-9,skirtLabel[1]-1,12,name('skirt'),skirtAnchor);
   add('insideSkirt',tissue('insideSkirt',wall.band(.77,.94,-8,-2)));
   const innerLabel=wall.offset(.87,-6);
   annotate('insideSkirt',innerLabel[0]+3,innerLabel[1]+4,11);
@@ -371,7 +373,7 @@ function drawCross() {
     const both=longIds.length===2;
     const paint=both?`url(#join-${longIds[0]})`:P[primary].color;
     const english=state.nameMode==='english';
-    const title=[...new Set(longIds.map(id=>partName(id,state.nameMode,n)))].join(english?' / ':'／');
+    const title=[...new Set(longIds.map(id=>illustratedName(id,state.nameMode,n)))].join(english?' / ':'／');
     const label=[...new Set(longIds.map(name))].join(english?' /\n':'／');
     add(primary,path(longD,paint,'#955b51'),title);
     annotate(primary,longWidth*.58,81,13,label);

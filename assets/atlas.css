@@ -65,7 +65,7 @@ header p { font-size: .94rem; }
 .nameSwitch button { border:1px solid transparent; background:transparent; font-size:.89rem; min-height:32px; padding:.26rem .8rem; white-space:nowrap; }
 .nameSwitch button[aria-pressed=true] { background:var(--forest); color:white; }
 .nameSwitch button:hover:not([aria-pressed=true]) { background:#e4eadf; }
-#hotpotHint { margin:5px 0 0; }
+#hotpotHint,#englishHint { margin:5px 0 0; }
 summary { font-weight: 650; }
 #fineParts>summary,.boneOptions>summary,.settings>summary { padding: 9px 16px; font-size: .91rem; }
 #fineParts,.boneOptions { border-top: 1px solid var(--rule); }
@@ -182,6 +182,7 @@ svg .dishMarker .svglabel { pointer-events:bounding-box; cursor:pointer; }
 .auditTable thead th:first-child { width: 19%; }
 .auditTable thead th:last-child { width: 34%; }
 .auditTable tbody tr:last-child>* { border-bottom: 0; }
+.auditEnglish { display:block; margin-top:.15em; font-size:.86rem; font-weight:600; }
 .auditType { display: block; font-size: .82rem; color: var(--muted); font-weight: 400; }
 .auditRefs a { display: block; width: fit-content; max-width: 100%; overflow-wrap: anywhere; font-size: .9rem; }
 .auditRefs a+a { margin-top: 4px; }
@@ -269,7 +270,6 @@ svg .dishMarker .svglabel { pointer-events:bounding-box; cursor:pointer; }
   .auditTable tbody tr { display: grid; gap: 6px; padding: 12px; border-bottom: 1px solid var(--rule); }
   .auditTable tbody tr:last-child { border: 0; }
   .auditTable tbody th,.auditTable tbody td { display: block; border: 0; padding: 0; }
-  .auditType { display: inline; margin-inline-start: .6em; }
 }
 @media (max-width:350px) {
   header h1 { font-size:1.48rem; }

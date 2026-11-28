@@ -6,6 +6,14 @@ for (const part of parts) {
   const heading = document.createElement('th');
   heading.scope = 'row';
   heading.textContent = partName(part.id);
+  const mapping = cutNames[part.id];
+  if (mapping) {
+    const english = document.createElement('span');
+    english.className = 'auditEnglish';
+    english.lang = 'en';
+    english.textContent = mapping.english;
+    heading.append(english);
+  }
   const scope = document.createElement('span');
   scope.className = 'auditType';
   scope.textContent = part.scope;
@@ -13,7 +21,6 @@ for (const part of parts) {
   row.append(heading);
 
   const info = row.insertCell();
-  const mapping = cutNames[part.id];
   if (mapping) {
     const note = document.createElement('p');
     note.textContent = mapping.note;

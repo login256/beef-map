@@ -11,8 +11,11 @@ const switches=['xray','labels','outline','guide','cavity','showRanges','showDet
 const narrowLayout=window.matchMedia('(max-width:850px)');
 const sourceLabels={
   cn:'国标 27643', cnCuts:'国标 17238', cnTerms:'国标 19480', fineCuts:'精细分割规范',
-  usRetail:'美国餐饮分割图', muscles:'肌肉名称对照', cfiaSpecs:'CFIA 采购规格', uyCuts:'中英分割手册',
-  skirtGuide:'澳洲红肉课堂', tradeGuide:'膈肌分割图', hangerMenu:'双语菜单', topSirloin:'上后腰脊商品名',
+  chuckEyeRoll:'上脑眼肉卷', chuckEyeSteak:'近肋端牛排', ribeyeFilet:'肋眼心', capSteak:'肋眼盖',
+  stripSteak:'美式 Strip Steak', twStrip:'纽约客商品名', ukStrip:'英式 Sirloin', auStrip:'澳式 Sirloin',
+  filet:'菲力牛排', topBlade:'带筋板腱', flatIron:'去筋熨斗牛排', centerSirloin:'中心切规格',
+  flanken:'美式横切小排', shortRibCut:'牛仔骨切法', brisketCut:'前胸两块胸肌', usRetail:'美国餐饮分割图', muscles:'肌肉名称对照', cfiaSpecs:'CFIA 采购规格', uyCuts:'中英分割手册',
+  skirtGuide:'澳洲红肉课堂', tradeGuide:'膈肌分割图', hangerMenu:'香港封门柳商品名', topSirloin:'上后腰脊商品名',
   ca:'CFIA 分割手册', us:'USDA IMPS', un:'UNECE 骨骼图', atlas:'实物切面', shoulder:'牛肩实物切面',
   dyce:'兽医解剖学', thorax:'反刍动物解剖', loin:'腰大肌定位', cap:'眼肉分割图', skirt:'外裙肉规格',
   chao:'潮州团体标准', chaoLocal:'潮州地方标准 · 表 2、图 A.19',
@@ -28,7 +31,7 @@ function titleForSection() {
 function sectionDescription() {
   const q=station(state.n,state.gap);
   const name=id=>{
-    const label=partName(id,state.nameMode,state.n);
+    const label=illustratedName(id,state.nameMode,state.n);
     return state.nameMode==='english'?' '+label+' ':label;
   };
   if(state.nameMode==='hotpot') {
@@ -37,11 +40,11 @@ function sectionDescription() {
     return '腰背的外脊在上，深层的里脊在下。潮州地方标准称里脊为吊龙，餐饮中也用吊龙指背脊长条肉。';
   }
   if(q===landmarks.chuckRib) {
-    const pair=state.nameMode==='english' ? cutNames.chuck.english+' 与 '+cutNames.eye.english+' ' : '上脑与眼肉';
+    const pair=state.nameMode==='english' ? 'Chuck Eye Roll 与 Ribeye ' : '上脑与眼肉';
     return pair+'在这里交界。两边的背最长肌相连，开关两个部位可看同一块肌肉如何换商品名称。';
   }
   if(q===landmarks.ribLoin) {
-    const pair=state.nameMode==='english' ? ' '+cutNames.eye.english+' 与 '+cutNames.striploin.english+' ' : '眼肉和外脊';
+    const pair=state.nameMode==='english' ? ' Ribeye 与 Strip Loin ' : '眼肉和外脊';
     return '这里是'+pair+'的分割线。背最长肌从胸段继续向腰段延伸，下方也是胸腹肉与后腹区的交界。';
   }
   if(q<landmarks.chuckRib) return q<1.5?`前胸。背侧可以找到${name('chuck')}，胸骨两旁是${name('brisket')}。`:`前胸。${name('chuck')}靠背侧，${name('chuckShort')}贴在肋骨外侧，${name('brisket')}更靠近胸骨。`;
@@ -49,7 +52,10 @@ function sectionDescription() {
     const short=q<8.5?`肋骨外侧还可见${name('short')}的取材位置。`:q<10.5?'此处已越过胸腹小排 123A，仍在通用小排 123 的可选范围。':'此处已越过本图两种小排的取材肋段。';
     return `${name('eye')}在棘突旁，${name('cap')}沿它的背侧包覆。`+short;
   }
-  if(state.n===13) return `最后一对肋骨。北美前腰脊包括第 13 肋，${name('tender')}的细端画在末肋内侧。`;
+  if(state.n===13) {
+    const tip=state.nameMode==='english' ? name('tender') : name('tender')+'的细端';
+    return `最后一对肋骨。北美前腰脊包括第 13 肋，${tip}位于末肋内侧。`;
+  }
   if(state.n>=18) return `临近髋骨。臀中肌前端与腰最长肌可在同一层位出现，${name('tender')}位于横突下方。前腰脊和后腰脊的实际切线以髋骨为参照。`;
   return `腰椎横突上方是${name('striploin')}，下方靠近脊柱的是${name('tender')}。带骨横切时，两者可同在一块 T 骨牛排中。`;
 }
@@ -232,10 +238,12 @@ function setStep(k) { state.step=Math.max(0,Math.min(5,k)); render(); }
 const term=(name,kind,desc,ids,n,button,region='',refs=[])=>({name,kind,desc,ids,n,button,region,refs});
 const terms=[
   term('肉眼／肋眼／Ribeye','牛排商品','同一肋背段可同时切到眼肉心和眼肉盖。',['eye','cap'],8,'看眼肉心和盖'),
+  term('Sirloin／沙朗','地区用名','英澳菜单上的 Sirloin Steak 常指外脊切出的西冷。美国分割里的 Sirloin 在它后方，常见牛排是 Top Sirloin Steak。',['striploin','sirloin'],null,'对照外脊和后腰脊','两种 Sirloin 的位置',['ukStrip','auStrip','stripSteak','topSirloin']),
   term('T 骨／T骨／T-bone','组合牛排','同一腰脊横切面内，带骨的外脊与里脊分居腰椎横突上下。',['striploin','tender','spine'],16,'看 L3 代表切面'),
   term('红屋／Porterhouse','组合牛排','来自前腰脊更靠后的一段，里脊截面一般比普通 T 骨大。',['striploin','tender','spine'],17,'看靠后的腰脊切面'),
   term('战斧／Tomahawk','带骨牛排','带长肋骨的眼肉牛排。可同时观察眼肉心、眼肉盖与肋骨。',['eye','cap','ribs'],8,'看带骨眼肉'),
-  term('牛小排／牛仔骨／Short ribs','分割规格','肩胛小排 130 取第 2–5 肋，胸腹小排 123A 取第 6–8 肋。通用 123 还允许在第 6–10 肋中选取。',['chuckShort','short','shortRange','ribs'],7,'对照两种小排'),
+  term('牛小排／Short Ribs','分割规格','肩胛小排 130 取第 2–5 肋，胸腹小排 123A 取第 6–8 肋。通用 123 允许在第 6–10 肋中选取。',['chuckShort','short','shortRange','ribs'],7,'对照两种小排','',['us']),
+  term('牛仔骨／Flanken-Style Short Ribs','带骨切法','牛仔骨常见的切法是将带骨牛小排横着锯成薄片，一片里能看到几小段骨头。美式菜单称这种横切法为 Flanken-Style。',['chuckShort','short','ribs'],7,'看牛小排和肋骨','',['shortRibCut','flanken']),
   term('横膈膜／横隔膜／隔膜','烧肉菜单','外裙是沿肋骨的薄裙，吊挂牛排取靠脊柱的厚裙。点到内裙时，对应的肌肉是腹横肌。',['skirt','hanger'],9,'对照膈肌两处','',['cfiaSpecs','tradeGuide','skirtGuide']),
   term('牛腩／坑腩／崩沙腩','中式餐饮名称','牛腩可泛指适于焖炖的多种胸腹、肋部或腹壁肉。不同取料和刀法可有不同叫法。',['plate','flankzone'],null,'看胸腹和后腹区','牛腩 · 常见取材区'),
   term('肥牛／肥牛卷','商品名称','指肥瘦相间的薄切产品，胸腹肉和上脑都是可能的原料。',['plate','chuck'],null,'看原料举例','肥牛 · 取材举例'),
@@ -292,6 +300,7 @@ function row(id) {
 }
 function updateNames() {
   $('hotpotHint').hidden=state.nameMode!=='hotpot';
+  $('englishHint').hidden=state.nameMode!=='english';
   $('groups').innerHTML=regions.map(({name,ids})=>`<div class="group"><div class="group-title">${esc(name)}</div>${ids.map(row).join('')}</div>`).join('');
   glossary();
 }
